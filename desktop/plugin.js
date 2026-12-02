@@ -544,6 +544,11 @@ html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { an
 
 /* The newest message eases in. */
 .bh-main [data-slot='aui_message-group'].bh-enter { animation: bh-rise 0.26s var(--bh-expo); }
+/* Another bot opened: its chat shows once it sits at the latest message,
+   not while it loads and jumps there. */
+html.bh-switch .bh-main [data-slot='aui_thread-viewport'],
+html.bh-switch .bh-main div[role='status'].inset-0 { opacity: 0 !important; }
+html:not(.bh-switch) .bh-main [data-slot='aui_thread-viewport'] { transition: opacity 180ms var(--bh-ease); }
 .bh-typing-row.bh-settled { animation: none; }
 
 /* Questions the bot asks (clarify). Answered sets read as a short list inside
@@ -671,6 +676,8 @@ html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { an
   mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 10px), transparent);
 }
 .bh-main form[data-slot='composer-root'] button[aria-label^='Model'],
+.bh-main form[data-slot='composer-root'] button[aria-label='Switch model'],
+.bh-main form[data-slot='composer-root'] button[aria-label^='Open model picker'],
 .bh-main form[data-slot='composer-root'] button[aria-label^='Effort'],
 .bh-main form[data-slot='composer-root'] button[aria-label='Voice chat engine'] { display: none !important; }
 .bh-main form[data-slot='composer-root'] button[aria-label='Add context'] {
@@ -1066,6 +1073,50 @@ export default {
       const viaButton = e.type === 'click' && t?.closest?.("form[data-slot='composer-root'] button[type='submit']")
       if (viaKey || viaButton) sentAt = performance.now()
     }
+    // ---------- switching bots ----------
+    // Hermes paints a new chat in steps: an empty pane, the last turn or two,
+    // then the rest with a scroll to the bottom. Keep it hidden until then.
+    let switchAt = 0, oldView = null, oldFirst = null, emptyAt = 0, firstAt = 0, firstCount = 0, lastSig = '', still = 0
+    const firstGroup = vp => vp?.querySelector("[data-slot='aui_thread-content'] > [data-slot='aui_message-group']") || null
+    const settle = () => {
+      if (!switchAt) return
+      const now = performance.now()
+      const vp = document.querySelector(".bh-main [data-slot='aui_thread-viewport']")
+      const loading = document.querySelector(".bh-main div[role='status'].inset-0")
+      let done = now - switchAt > 1200
+      if (!done && vp && !loading && (vp !== oldView || firstGroup(vp) !== oldFirst)) {
+        const count = vp.querySelectorAll("[data-slot='aui_thread-content'] > [data-slot='aui_message-group']").length
+        const earlier = !!vp.querySelector("[data-slot='aui_thread-content'] > button")
+        const sig = Math.round(vp.scrollTop) + ':' + vp.scrollHeight + ':' + count
+        still = sig === lastSig ? still + 1 : 0
+        lastSig = sig
+        if (!count) {
+          // An empty chat stays empty; one with history fills in shortly.
+          emptyAt = emptyAt || now
+          done = still >= 2 && !earlier && now - emptyAt > 250
+        } else {
+          if (!firstCount) { firstAt = now; firstCount = count }
+          // A "Show earlier" button over the first few turns means older ones are on the way.
+          const waiting = earlier && count === firstCount && now - firstAt < 400
+          const atEnd = vp.scrollHeight - vp.scrollTop - vp.clientHeight < 4
+          done = still >= 2 && !waiting && (atEnd || now - firstAt > 400)
+        }
+      }
+      if (done) { switchAt = 0; root.classList.remove('bh-switch') }
+      else requestAnimationFrame(settle)
+    }
+    const onSwitch = e => {
+      const row = e.target?.closest?.("[data-slot='bots-roster'] [data-roster-key]")
+      if (!row || row.classList.contains('bh-active') || e.button) return
+      const vp = document.querySelector(".bh-main [data-slot='aui_thread-viewport']")
+      if (!vp) return
+      oldView = vp; oldFirst = firstGroup(vp); emptyAt = 0; firstAt = 0; firstCount = 0; lastSig = ''; still = 0
+      root.classList.add('bh-switch')
+      if (!switchAt) requestAnimationFrame(settle)
+      switchAt = performance.now()
+    }
+    document.addEventListener('click', onSwitch, true)
+    ctx.onDispose(() => { document.removeEventListener('click', onSwitch, true); switchAt = 0 })
     document.addEventListener('keydown', onSend, true)
     document.addEventListener('click', onSend, true)
     ctx.onDispose(() => { document.removeEventListener('keydown', onSend, true); document.removeEventListener('click', onSend, true) })
@@ -1510,7 +1561,7 @@ export default {
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
       document.querySelectorAll('.bh-label, .bh-effort, .bh-typing-row, .bh-more, .bh-drag, .bh-rowdots').forEach(el => el.remove())
-      root.classList.remove('bh-proxy')
+      root.classList.remove('bh-proxy', 'bh-switch')
       document.querySelectorAll('[data-bh-state]').forEach(el => delete el.dataset.bhState)
       document.querySelectorAll('[data-roster-key]').forEach(el => el.style.removeProperty('--bh-row'))
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
