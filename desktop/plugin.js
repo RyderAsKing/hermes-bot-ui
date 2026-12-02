@@ -472,6 +472,7 @@ html.bh-proxy [data-radix-popper-content-wrapper]:has([data-slot='dropdown-menu-
 .bh-main [data-slot='aui_thinking-disclosure'],
 .bh-main [data-slot='aui_changed-files'],
 .bh-main [data-slot='aui_msg-actions'],
+.bh-main [data-slot='aui_turn-duration'],
 .bh-main [data-slot='thread-timeline'],
 .bh-main [data-slot='aui_user-bubble-actions'] [data-slot='popover-anchor'] > div.absolute { display: none !important; }
 
@@ -846,6 +847,12 @@ const text = el => (el?.textContent || '').trim()
 
 const VISIBLE = "p, li, pre, table, img, video, audio, h1, h2, h3, h4, blockquote, [data-slot='aui_embedded-images'], [data-slot='clarify-inline']"
 const HIDDEN = "[data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], .bh-unanswered"
+const TURN = "[data-slot='aui_assistant-message-content']"
+/** Bot turns that were only tool calls leave an empty bubble: hide it. */
+const markEmpty = c => {
+  const shown = [...c.querySelectorAll(VISIBLE)].some(el => !el.closest(HIDDEN))
+  if (shown === c.classList.contains('bh-empty')) c.classList.toggle('bh-empty', !shown)
+}
 
 /** The step a working bot is on, from its newest tool row ("Running df -h"). */
 function currentStep(content) {
@@ -918,7 +925,7 @@ export default {
     // bot's face while it works, dots while it thinks, and what it is doing in
     // plain words. Each phrase stays up long enough to be read.
     const HOLD = 1400
-    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0, typingBot = null, switchedAt = 0, spokenLen = 0, spokeAt = 0, sentAt = 0
+    let groupAt = 0, tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0, typingBot = null, switchedAt = 0, spokenLen = 0, spokeAt = 0, sentAt = 0
     const seenTurns = new Set()
     const later = ms => { if (!timer) timer = ctx.setTimeout(() => { timer = 0; schedule() }, ms) }
     const setBusy = on => {
@@ -978,6 +985,9 @@ export default {
         return
       }
 
+      // Just sent: wait for your message to land first, so the row doesn't
+      // flash under the previous reply and then jump below the new one.
+      if (!tRow && now - sentAt < 1500 && groupAt < sentAt) { later(50); return }
       if (!tRow) {
         tRow = document.createElement('div')
         tRow.className = 'bh-typing-row'
@@ -1419,10 +1429,8 @@ export default {
       }
 
       if (main) {
-        for (const c of main.querySelectorAll("[data-slot='aui_assistant-message-content']")) {
-          // Bot turns that were only tool calls leave an empty bubble: hide it.
-          const shown = [...c.querySelectorAll(VISIBLE)].some(el => !el.closest(HIDDEN))
-          if (shown === c.classList.contains('bh-empty')) c.classList.toggle('bh-empty', !shown)
+        for (const c of main.querySelectorAll(TURN)) {
+          markEmpty(c)
 
           // Questions: a set nobody answered is noise; an open form is its own card.
           const settled = c.querySelectorAll('[data-clarify-settled]')
@@ -1464,7 +1472,38 @@ export default {
     ctx.setTimeout(front, 300)
 
     sync()
-    const observer = new MutationObserver(schedule)
+    // A new message lands: start its entrance and keep the typing row under it
+    // before the browser paints, not a frame or two later.
+    const landed = ms => {
+      for (const m of ms) {
+        // A fresh, still-empty bot bubble is hidden before it can paint.
+        for (const n of m.addedNodes) {
+          if (n.nodeType !== 1 || !n.closest('.bh-main')) continue
+          const turn = n.closest(TURN)
+          if (turn) markEmpty(turn)
+          else for (const c of n.querySelectorAll(TURN)) markEmpty(c)
+        }
+        if (m.target.dataset?.slot !== 'aui_thread-content') continue
+        for (const n of m.addedNodes) {
+          if (n.nodeType !== 1 || n.dataset.slot !== 'aui_message-group') continue
+          const main = m.target.closest('.bh-main')
+          if (!main) continue
+          groupAt = performance.now()
+          enter(main)
+          const groups = m.target.querySelectorAll(":scope > [data-slot='aui_message-group']")
+          const last = groups[groups.length - 1]
+          if (tRow && tRow.parentElement === m.target && last && tRow.previousElementSibling !== last) last.after(tRow)
+        }
+      }
+      // The reply's first words replace the typing row in the same frame.
+      const thread = tRow?.parentElement
+      const main = thread?.closest('.bh-main')
+      if (main && !main.querySelector("[data-slot='aui_response-loading'], [data-slot='aui_turn-activity']")) {
+        const turn = tRow.previousElementSibling?.querySelector(`${TURN}:not(.bh-empty)`)
+        if (turn?.textContent.trim()) { tRow.remove(); tRow = null }
+      }
+    }
+    const observer = new MutationObserver(ms => { landed(ms); schedule() })
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
     ctx.onDispose(() => {
       observer.disconnect()
