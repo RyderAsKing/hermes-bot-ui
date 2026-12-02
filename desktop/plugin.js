@@ -361,8 +361,10 @@ body:has(.bh-main) footer[data-slot='statusbar'] { display: none !important; }
 .bh-panel > .bh-head { order: 0; }
 .bh-panel > .bh-label-computer { order: 1; }
 .bh-panel > .bh-screen { order: 2; }
-.bh-panel > .bh-label-routines { order: 3; }
-.bh-panel > .bh-jobs { order: 4; }
+.bh-panel > .bh-label-reasoning { order: 3; }
+.bh-panel > .bh-effort { order: 4; }
+.bh-panel > .bh-label-routines { order: 5; }
+.bh-panel > .bh-jobs { order: 6; }
 .bh-head {
   position: relative; flex-direction: column; gap: 12px !important;
   padding: 28px 0 20px !important; text-align: center;
@@ -380,6 +382,20 @@ body:has(.bh-main) footer[data-slot='statusbar'] { display: none !important; }
   background: transparent; color: var(--bh-muted); border: 0; cursor: pointer; font-size: 17px; line-height: 1;
 }
 .bh-label button:hover { background: var(--bh-hover); color: var(--bh-text); }
+.bh-panel > .bh-effort {
+  display: flex; gap: 2px; padding: 4px; margin: 0 0 20px !important;
+  background: var(--bh-hover); border-radius: 9999px;
+}
+.bh-effort button {
+  flex: 1 1 0; min-width: 0; height: 30px; border: 0; border-radius: 9999px; background: transparent; cursor: pointer;
+  font: inherit; font-size: 0.8125rem; font-weight: 500; color: var(--bh-muted);
+  transition: background-color 150ms var(--bh-ease), color 150ms var(--bh-ease);
+}
+.bh-effort button:hover { color: var(--bh-text); }
+.bh-effort button[aria-checked='true'] { background: #ffffff24; color: var(--bh-text); }
+.bh-effort button:active { transform: scale(0.97); }
+/* The effort menu the panel drives stays out of sight. */
+html.bh-proxy [data-radix-popper-content-wrapper]:has([data-slot='dropdown-menu-content']) { opacity: 0 !important; pointer-events: none !important; }
 .bh-screen { padding: 0 0 20px !important; }
 .bh-screen > button {
   border-radius: 16px !important; aspect-ratio: auto !important; height: 112px !important;
@@ -1093,7 +1109,7 @@ export default {
       const add = box.querySelector("[data-slot='tooltip-trigger'][aria-label='New cron']")
       const head = add?.parentElement
       tag(panel, 'bh-panel'); tag(screen, 'bh-screen'); tag(head, 'bh-head')
-      const jobs = [...panel.children].reverse().find(c => c !== head && c !== screen && !c.classList.contains('bh-label') && !c.classList.contains('border-t'))
+      const jobs = [...panel.children].reverse().find(c => c !== head && c !== screen && !c.matches('.bh-label, .bh-effort, .border-t'))
       if (jobs) {
         tag(jobs, 'bh-jobs')
         const empty = /No scheduled jobs/.test(jobs.textContent || '')
@@ -1101,6 +1117,78 @@ export default {
       }
       label(panel, 'bh-label-computer', 'Computer')
       label(panel, 'bh-label-routines', 'Routines', () => add?.click())
+      effortRow(panel)
+    }
+
+    /* Reasoning level. Hermes keeps it in the composer's effort pill (hidden
+       here); the panel's control drives that pill's own menu, out of sight, so
+       the choice goes through Hermes exactly as if picked there. */
+    const LEVELS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+    const PILL_LEVEL = { Off: 'none', Min: 'minimal', Low: 'low', Med: 'medium', High: 'high', XHigh: 'xhigh', Max: 'max', Ultra: 'ultra' }
+    const LEVEL_NAME = { none: 'Off', minimal: 'Min', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh', max: 'Max', ultra: 'Ultra' }
+    const effortPill = () => {
+      const all = [...document.querySelectorAll(".bh-main [data-testid='reasoning-pill']")]
+      return all.find(p => !p.closest('[data-pane-hidden]')) || all[0] || null
+    }
+    let effortShown = '', effortPicked = '', effortPickedAt = 0, effortBusy = false
+    const wait = ms => new Promise(r => ctx.setTimeout(r, ms))
+    const pickEffort = async level => {
+      const pill = effortPill()
+      if (!pill || effortBusy || pill.disabled) return
+      effortBusy = true; effortPicked = level; effortPickedAt = performance.now(); schedule()
+      root.classList.add('bh-proxy')
+      try {
+        pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }))
+        let menu = null
+        for (let i = 0; i < 20 && !menu; i++) { await wait(25); menu = document.querySelector("[data-slot='dropdown-menu-content'][data-state='open']") }
+        if (menu) {
+          if (level === 'none') menu.querySelector("[role='switch']:not([aria-label])[aria-checked='true']")?.click()
+          else menu.querySelectorAll("[role='menuitemradio']")[LEVELS.indexOf(level) - 1]?.click()
+          await wait(30)
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        }
+      } finally {
+        await wait(200)
+        root.classList.remove('bh-proxy'); effortBusy = false
+        later(400)
+      }
+    }
+    const effortRow = panel => {
+      const pill = effortPill()
+      const head = panel.querySelector(':scope > .bh-label-reasoning')
+      let row = panel.querySelector(':scope > .bh-effort')
+      if (!pill) { head?.remove(); row?.remove(); effortShown = ''; return }
+      label(panel, 'bh-label-reasoning', 'Reasoning')
+      const said = PILL_LEVEL[text(pill).split('→')[0]] || ''
+      // Show the pick at once; Hermes's pill catches up a moment later.
+      const fresh = effortPicked && performance.now() - effortPickedAt < 2500
+      const level = fresh ? effortPicked : said || effortShown
+      if (!fresh) effortPicked = ''
+      if (fresh && said === effortPicked) effortPicked = ''
+      if (fresh) later(400)
+      const levels = ['low', 'medium', 'high', 'max']
+      if (level && !levels.includes(level)) levels.push(level)
+      levels.sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b))
+      const sig = levels.join(',') + '|' + level
+      if (row && row.dataset.sig === sig) return
+      if (!row) {
+        row = document.createElement('div')
+        row.className = 'bh-effort'
+        row.setAttribute('role', 'radiogroup')
+        row.setAttribute('aria-label', 'Reasoning')
+        panel.appendChild(row)
+      }
+      row.dataset.sig = sig
+      effortShown = level
+      row.replaceChildren(...levels.map(l => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.setAttribute('role', 'radio')
+        b.setAttribute('aria-checked', String(l === level))
+        b.textContent = LEVEL_NAME[l]
+        b.onclick = () => { if (l !== level) pickEffort(l) }
+        return b
+      }))
     }
 
     /** With bots from more than one source, Hermes splits the roster into
@@ -1382,7 +1470,8 @@ export default {
       observer.disconnect()
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
-      document.querySelectorAll('.bh-label, .bh-typing-row, .bh-more, .bh-drag, .bh-rowdots').forEach(el => el.remove())
+      document.querySelectorAll('.bh-label, .bh-effort, .bh-typing-row, .bh-more, .bh-drag, .bh-rowdots').forEach(el => el.remove())
+      root.classList.remove('bh-proxy')
       document.querySelectorAll('[data-bh-state]').forEach(el => delete el.dataset.bhState)
       document.querySelectorAll('[data-roster-key]').forEach(el => el.style.removeProperty('--bh-row'))
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
