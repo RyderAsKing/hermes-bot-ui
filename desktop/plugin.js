@@ -1321,9 +1321,19 @@ export default {
     // Hermes keeps a status dot on every session (working, stalled, waiting for
     // an answer, finished unread). Its colour classes say which; the labels are
     // translated, so they are not used.
+    // Hermes also calls a bot unread when something ran in the background
+    // without adding to its chat, such as a routine. A finished reply only
+    // counts as new when the row's preview differs from the one you last saw
+    // (or the one it had when the app opened).
+    const seenPreview = new Map()
     const rowState = row => {
       const dot = row.querySelector("[role='status']")?.className || ''
-      const st = /--ui-accent/.test(dot) ? 'run' : /--ui-success|amber/.test(dot) ? 'new' : ''
+      const preview = text(row.querySelector('.text-xs .truncate'))
+      const key = row.getAttribute('data-roster-key')
+      const running = /--ui-accent/.test(dot), unread = /--ui-success/.test(dot), asking = /amber/.test(dot)
+      if (preview && (row.classList.contains('bh-active') || (!seenPreview.has(key) && !running && !unread && !asking))) seenPreview.set(key, preview)
+      const quiet = unread && seenPreview.has(key) && seenPreview.get(key) === preview
+      const st = running ? 'run' : asking || (unread && !quiet) ? 'new' : ''
       const was = row.dataset.bhState || ''
       if (st !== was) {
         if (st) row.dataset.bhState = st
