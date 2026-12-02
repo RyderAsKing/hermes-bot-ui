@@ -152,7 +152,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 /* Bot info panel (the Routines pane, opened from the name pill). */
 .bh-info, .bh-info [data-tree-group] { background: var(--bh-bg) !important; }
 .bh-info { border-left: 1px solid #1f1f1f; }
-.bh-info { flex: 0 0 clamp(320px, 26vw, 500px) !important; }
+.bh-info { flex: 0 0 clamp(280px, 20vw, 340px) !important; }
 .bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
 .bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
 /* The panel's minimize control reads as a round close button. */
@@ -164,7 +164,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-info button[aria-label='Minimize'], .bh-info button[aria-label='Minimize'] * { opacity: 1 !important; visibility: visible !important; }
 .bh-info button[aria-label='Minimize'] i { font-size: 14px !important; }
 .bh-info button[aria-label='Minimize'] i::before { content: '\\ea76' !important; }
-.bh-panel { padding: 8px 16px 24px; gap: 0; }
+.bh-panel { padding: 4px 14px 20px; gap: 0; }
 .bh-panel > * { margin: 0 !important; }
 .bh-panel > .bh-head { order: 0; }
 .bh-panel > .bh-label-computer { order: 1; }
@@ -173,12 +173,12 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-panel > .bh-jobs { order: 4; }
 .bh-head {
   position: relative; flex-direction: column; gap: 10px !important;
-  padding: 24px 0 20px !important; text-align: center;
+  padding: 20px 0 16px !important; text-align: center;
 }
-.bh-head > svg, .bh-head > :first-child svg { width: 72px !important; height: 72px !important; }
+.bh-head > svg, .bh-head > :first-child svg { width: 56px !important; height: 56px !important; }
 .bh-head > div { flex: none !important; width: 100%; }
 .bh-head > div > div:first-child { justify-content: center; }
-.bh-head > div > div:first-child > div { font-size: 1.125rem !important; font-weight: 600 !important; }
+.bh-head > div > div:first-child > div { font-size: 1rem !important; font-weight: 600 !important; }
 .bh-head > div > div:last-child { display: none; }
 .bh-head > button { display: none !important; }
 .bh-label { font-size: 0.8125rem; color: var(--bh-muted); padding: 0 4px 8px; display: flex; align-items: center; justify-content: space-between; }
@@ -187,15 +187,15 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
   background: transparent; color: var(--bh-muted); border: 0; cursor: pointer; font-size: 18px; line-height: 1;
 }
 .bh-label button:hover { background: var(--bh-raised-2); color: var(--bh-text); }
-.bh-screen { padding: 0 0 20px !important; }
-.bh-screen > button { border-radius: 16px !important; aspect-ratio: auto !important; height: clamp(120px, 11vw, 168px) !important; border-color: var(--bh-line) !important; }
+.bh-screen { padding: 0 0 16px !important; }
+.bh-screen > button { border-radius: 16px !important; aspect-ratio: auto !important; height: 120px !important; border-color: var(--bh-line) !important; }
 .bh-screen > button span.rounded-md { border-radius: 9999px !important; padding: 5px 12px !important; font-size: 0.75rem !important; }
 .bh-screen > button .min-w-0 > * { font-size: 0.875rem !important; }
 .bh-screen > button .min-w-0 > * + * { font-size: 0.75rem !important; }
 .bh-panel > .border-t { display: none !important; }
 .bh-jobs { flex: none !important; padding: 0 !important; }
 .bh-jobs-empty {
-  place-items: stretch !important; padding: 20px !important; background: var(--bh-raised);
+  place-items: stretch !important; padding: 16px !important; background: var(--bh-raised);
   border: 1px solid var(--bh-line); border-radius: 16px; text-align: left !important;
 }
 .bh-jobs-empty > div { align-items: flex-start !important; }
@@ -252,6 +252,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
   border-radius: 16px; padding: 10px 14px; font-size: 0.9375rem;
 }
 .bh-main [data-slot='aui_assistant-message-content'] > div { padding: 0 !important; }
+.bh-main [data-slot='aui_assistant-message-content'] > .aui-md { margin-block: 0 !important; }
 .bh-main [data-slot='aui_assistant-message-content'].bh-empty { display: none !important; }
 
 /* Your messages: bubbles in the bot's colour, right. */
