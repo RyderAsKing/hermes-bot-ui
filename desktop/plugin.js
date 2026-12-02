@@ -138,7 +138,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 }
 [data-slot='bots-roster'] [data-roster-key]:hover { background: var(--bh-hover) !important; }
 [data-slot='bots-roster'] [data-roster-key].bh-active { background: var(--bh-fill) !important; }
-[data-slot='bots-roster'] [data-roster-key] > div:first-child svg { width: 40px !important; height: 40px !important; }
+[data-slot='bots-roster'] [data-roster-key] > div:first-child :is(svg, img) { width: 40px !important; height: 40px !important; }
 [data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 0.9375rem !important; line-height: 22px; font-weight: 500 !important; color: var(--bh-soft); transition: color 120ms var(--bh-ease); }
 [data-slot='bots-roster'] [data-roster-key]:is(:hover, .bh-active) .truncate.font-medium { color: var(--bh-text); }
 [data-slot='bots-roster'] [data-roster-key] .text-xs { font-size: 0.8125rem !important; color: var(--bh-faint) !important; }
@@ -185,7 +185,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 }
 [data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key]:hover { background: var(--bh-hover) !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key].bh-active { background: var(--bh-fill) !important; }
-[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child svg { width: 64px !important; height: 64px !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child :is(svg, img) { width: 64px !important; height: 64px !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child { flex: none !important; width: 100%; text-align: center; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:first-child { justify-content: center !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:last-child { display: none !important; }
@@ -260,7 +260,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
   position: relative; flex-direction: column; gap: 12px !important;
   padding: 28px 0 20px !important; text-align: center;
 }
-.bh-head > svg, .bh-head > :first-child svg { width: 96px !important; height: 96px !important; }
+.bh-head > :is(svg, img), .bh-head > :first-child :is(svg, img) { width: 96px !important; height: 96px !important; }
 .bh-head > div { flex: none !important; width: 100%; }
 .bh-head > div > div:first-child { justify-content: center; }
 .bh-head > div > div:first-child > div { font-size: 0.9375rem !important; font-weight: 500 !important; color: var(--bh-text); }
@@ -293,7 +293,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 @media (min-width: 900px) {
   [aria-label='Hide sidebar'], [aria-label='Show sidebar'] { display: none !important; }
 }
-#${PILL_ID} svg { width: 24px; height: 24px; flex: none; }
+#${PILL_ID} :is(svg, img) { width: 24px !important; height: 24px !important; flex: none; }
 #${PILL_ID}:empty { display: none; }
 
 .bh-main [data-slot='aui_thread-content'] { max-width: 764px !important; padding-top: 56px; }
@@ -342,7 +342,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-typing { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; font-size: 0.875rem; line-height: 20px; }
 .bh-anim { display: grid; place-items: center; width: 20px; height: 20px; }
 .bh-anim > * { grid-area: 1 / 1; transition: opacity 0.2s var(--bh-ease), transform 0.3s var(--bh-expo); }
-.bh-face svg { width: 20px; height: 20px; display: block; overflow: visible; }
+.bh-face :is(svg, img) { width: 20px !important; height: 20px !important; display: block; overflow: visible; }
 .bh-face { animation: bh-work 1.1s ease-in-out infinite; }
 .bh-typing.bh-thinking .bh-face { opacity: 0; transform: scale(0.5); }
 .bh-typing:not(.bh-thinking) .bh-dots { opacity: 0; transform: scale(0.5); }
@@ -369,8 +369,8 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 @keyframes bh-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
 
 /* The open bot's avatar works while it works, and bounces once when it is done. */
-html.bh-busy #${PILL_ID} svg { animation: bh-work 1.1s ease-in-out infinite; }
-html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg { animation: bh-wiggle 0.6s var(--bh-expo); }
+html.bh-busy #${PILL_ID} :is(svg, img) { animation: bh-work 1.1s ease-in-out infinite; }
+html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { animation: bh-wiggle 0.6s var(--bh-expo); }
 
 /* The newest message eases in. */
 .bh-main [data-slot='aui_thread-content'] > [data-slot='aui_message-group']:nth-last-child(1 of [data-slot='aui_message-group']) { animation: bh-rise 0.26s var(--bh-expo); }
@@ -489,9 +489,9 @@ html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg { animation: bh-wiggle 0
 }
 .bh-main form[data-slot='composer-root']:focus-within [data-slot='composer-surface'][data-slot] { border-color: #4b4b47 !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { padding: 12px !important; -webkit-mask-image: none !important; mask-image: none !important; }
-.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div:first-child { column-gap: 8px !important; row-gap: 8px !important; }
-.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div:first-child > div:first-child { transform: none !important; translate: none !important; align-self: center !important; }
-.bh-main form[data-slot='composer-root'].bh-multi [data-slot='composer-fade'] > div:first-child {
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div.grid { column-gap: 8px !important; row-gap: 8px !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div.grid > div:first-child { transform: none !important; translate: none !important; align-self: center !important; }
+.bh-main form[data-slot='composer-root'].bh-multi [data-slot='composer-fade'] > div.grid {
   grid-template-areas: "input input input" "menu . controls" !important;
 }
 .bh-main form[data-slot='composer-root'].bh-multi [data-slot='composer-rich-input'] { padding-left: 2px !important; }
@@ -562,6 +562,26 @@ html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg { animation: bh-wiggle 0
   transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease);
 }
 .bh-main [data-slot='composer-status-stack'] .status-dismiss-button:hover { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+/* "Waiting on teammates": messages this bot sent to other bots that have not
+   landed yet. It sits inside the composer, above the input. */
+.bh-main [data-slot='teammate-waits'] {
+  border: 0 !important; border-radius: 17px !important; background: var(--bh-hover) !important;
+  padding: 6px 6px 6px 12px !important; margin-bottom: 4px; font-size: 0.8125rem !important; line-height: 20px;
+}
+.bh-main [data-slot='teammate-waits'] > div:first-child { min-height: 28px; gap: 0 !important; font-weight: 500 !important; color: var(--bh-muted) !important; }
+.bh-main [data-slot='teammate-waits'] > div:first-child > .codicon { display: none !important; }
+.bh-main [data-slot='teammate-waits'] li { min-height: 32px; gap: 8px !important; padding: 0 !important; }
+.bh-main [data-slot='teammate-waits'] li > span:nth-of-type(1) { color: var(--bh-text) !important; font-weight: 500 !important; }
+.bh-main [data-slot='teammate-waits'] li .text-destructive { color: color-mix(in srgb, #ff263c 70%, var(--bh-text)) !important; }
+.bh-main [data-slot='teammate-waits'] li > .tabular-nums { color: var(--bh-faint) !important; }
+.bh-main [data-slot='teammate-waits'] li button {
+  height: 28px !important; min-width: 28px; border-radius: 9999px !important; color: var(--bh-muted) !important;
+  transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease) !important;
+}
+.bh-main [data-slot='teammate-waits'] li button:not([aria-label]) { padding: 0 12px !important; background: var(--bh-fill) !important; color: var(--bh-text) !important; font-size: 0.8125rem !important; }
+.bh-main [data-slot='teammate-waits'] li button:hover:not(:disabled) { background: #ffffff21 !important; color: var(--bh-text) !important; }
+.bh-main [data-slot='teammate-waits'] p { color: var(--bh-faint) !important; }
+
 /* The grip only matters for bringing a hidden tray back. */
 .bh-main [data-slot='composer-dock']:has(.status-drawer:not([data-collapsed])) [data-slot='status-drawer-toggle'] { display: none !important; }
 
@@ -724,7 +744,7 @@ export default {
         tRow = document.createElement('div')
         tRow.className = 'bh-typing-row'
         tRow.innerHTML = '<div class="bh-typing"><span class="bh-anim"><span class="bh-face"></span><span class="bh-dots"><i></i><i></i><i></i></span></span><span class="bh-status"><span class="bh-status-text">Working</span></span></div>'
-        const face = document.querySelector("[data-slot='bots-roster'] .bh-active svg")?.cloneNode(true)
+        const face = faceOf(document.querySelector("[data-slot='bots-roster'] .bh-active"))?.cloneNode(true)
         if (face) tRow.querySelector('.bh-face').appendChild(face)
         shown = 'Working'; shownAt = now
       }
@@ -873,6 +893,41 @@ export default {
       }
     }
 
+    // A bot's face is a drawn shape (svg) or a picture (a pet, an upload).
+    const faceOf = row => row?.firstElementChild?.querySelector('img, svg') || null
+    // Its colour: the shape's body fill, or for a picture the average of its
+    // coloured pixels, worked out once per picture.
+    const pictureColours = new Map()
+    const pictureColour = img => {
+      const src = img.currentSrc || img.src
+      if (pictureColours.has(src)) return pictureColours.get(src)
+      if (!img.complete || !img.naturalWidth) { img.addEventListener('load', schedule, { once: true }); return null }
+      let out = null
+      try {
+        const c = document.createElement('canvas')
+        c.width = c.height = 32
+        const g = c.getContext('2d', { willReadFrequently: true })
+        g.drawImage(img, 0, 0, 32, 32)
+        const d = g.getImageData(0, 0, 32, 32).data
+        let r = 0, gr = 0, b = 0, n = 0
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 128) continue
+          const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2])
+          if (hi < 40 || lo > 215) continue
+          const w = hi - lo + 8
+          r += d[i] * w; gr += d[i + 1] * w; b += d[i + 2] * w; n += w
+        }
+        if (n) out = '#' + [r, gr, b].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join('')
+      } catch {}
+      pictureColours.set(src, out)
+      return out
+    }
+    const colourOf = row => {
+      const face = faceOf(row)
+      if (!face) return null
+      return face.tagName === 'IMG' ? pictureColour(face) : row.querySelector('path[data-hb-body]')?.getAttribute('fill') || null
+    }
+
     // Hermes keeps a status dot on every session (working, stalled, waiting for
     // an answer, finished unread). Its colour classes say which; the labels are
     // translated, so they are not used.
@@ -896,7 +951,7 @@ export default {
         dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'))
         av.appendChild(dots)
       }
-      const fill = row.querySelector('path[data-hb-body]')?.getAttribute('fill')
+      const fill = colourOf(row)
       if (fill && row.style.getPropertyValue('--bh-row') !== fill) row.style.setProperty('--bh-row', fill)
     }
 
@@ -1003,12 +1058,14 @@ export default {
         rowState(row)
       }
       const botName = text(active?.querySelector('.truncate.font-medium'))
-      const key = botName + '|' + (main ? 1 : 0)
+      const face = faceOf(active)
+      const key = botName + '|' + (main ? 1 : 0) + '|' + (face ? face.getAttribute('src')?.length || face.outerHTML.length : 0)
       const pillNow = document.getElementById(PILL_ID)
+      // Without a colour of its own the bot gets a neutral one, not the last bot's.
+      const botFill = active ? colourOf(active) || '#777777' : null
+      if (botFill && root.style.getPropertyValue('--bh-bot') !== botFill) root.style.setProperty('--bh-bot', botFill)
       if (key !== lastBot || (main && (!pillNow || pillNow.parentElement !== main))) {
         lastBot = key
-        const fill = active?.querySelector('path[data-hb-body]')?.getAttribute('fill')
-        if (fill) root.style.setProperty('--bh-bot', fill)
         if (botName) root.style.setProperty('--bh-placeholder', JSON.stringify(`Message ${botName}`))
         let pill = document.getElementById(PILL_ID)
         if (main) {
@@ -1023,8 +1080,8 @@ export default {
           }
           pill.replaceChildren()
           if (botName && active) {
-            const svg = active.querySelector('svg')?.cloneNode(true)
-            if (svg) pill.appendChild(svg)
+            const pic = face?.cloneNode(true)
+            if (pic) pill.appendChild(pic)
             const label = document.createElement('span')
             label.textContent = botName
             pill.appendChild(label)
