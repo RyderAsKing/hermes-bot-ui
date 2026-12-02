@@ -28,6 +28,19 @@ Or copy `desktop/plugin.js` to `~/.hermes/desktop-plugins/hermes-bot-ui/plugin.j
 
 Desktop loads plugins from its own computer and the Webapp loads them from the server, so install it wherever you open Hermes.
 
+### Automatic updates
+
+Install it with the `hermes` command instead, and it tracks this repository:
+
+```
+hermes plugins install https://github.com/RyderAsKing/hermes-bot-ui --enable
+hermes plugins auto-update on
+```
+
+The gateway checks for new commits once a day. Run `hermes plugins update hermes-bot-ui` to update right away, then reload Hermes. Remove any copy you installed another way first, because Hermes won't replace a plugin folder it didn't create.
+
+A plugin installed this way starts switched off, so turn on **Bot UI** in **Capabilities ▸ Plugins** once in each browser and in Desktop.
+
 The plugin restyles Hermes's own markup rather than using SDK slots. That keeps it out of the plugin catalog, and a Hermes update can occasionally break part of the look.
 
 ## Settings
