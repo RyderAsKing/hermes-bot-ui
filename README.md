@@ -10,6 +10,7 @@ A desktop plugin that turns Hermes Bot Mode into a messenger: one long-running c
 - **Questions:** when the bot asks you something, the options show as one card with lettered choices.
 - **Composer:** a single pill that moves its buttons to a row underneath once you write more than one line.
 - **Bot panel:** click the bot's name at the top of the chat to open a panel with its computer and routines (scheduled jobs).
+- **No status bar:** Hermes's bottom bar (sign-in, folder, cache, versions) is hidden while a bot chat is open.
 - **One look everywhere:** menus, dialogs, inputs, switches and settings get soft corners and the same dark monochrome palette, replacing the theme's accent colour.
 
 ![The bot panel](docs/panel.png)

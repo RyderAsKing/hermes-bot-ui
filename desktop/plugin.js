@@ -139,6 +139,9 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 [data-slot='input'], [data-slot='select-trigger'] { min-height: 34px; padding-inline: 12px !important; font-size: 0.875rem !important; }
 
 /* ---------- shell ---------- */
+/* Hermes's status bar (sign-in, folder, cache, versions) is developer
+   chrome; it goes while a bot chat is on screen. */
+body:has(.bh-main) footer[data-slot='statusbar'] { display: none !important; }
 [aria-label='App controls'] [aria-label='Layout editor'],
 [aria-label='App controls'] [aria-label='Open settings'] { display: none !important; }
 .bh-hidden { display: none !important; }
