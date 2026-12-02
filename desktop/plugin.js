@@ -464,7 +464,7 @@ html.bh-done [data-slot='bots-roster'] [data-roster-key].bh-active > div:first-c
 .bh-main form[data-slot='composer-root']:focus-within [data-slot='composer-surface'][data-slot] { border-color: #4b4b47 !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { padding: 12px !important; -webkit-mask-image: none !important; mask-image: none !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div:first-child { column-gap: 8px !important; row-gap: 8px !important; }
-.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div:first-child > div:first-child { transform: none !important; align-self: center !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div:first-child > div:first-child { transform: none !important; translate: none !important; align-self: center !important; }
 .bh-main form[data-slot='composer-root'].bh-multi [data-slot='composer-fade'] > div:first-child {
   grid-template-areas: "input input input" "menu . controls" !important;
 }
@@ -501,7 +501,7 @@ html.bh-done [data-slot='bots-roster'] [data-roster-key].bh-active > div:first-c
 .bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation']:active,
 .bh-main form[data-slot='composer-root'] button[type='submit']:active { transform: scale(0.92); }
 .bh-main form[data-slot='composer-root'] button { transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease), opacity 120ms var(--bh-ease), transform 120ms var(--bh-ease) !important; }
-.bh-main [data-slot='composer-rich-input'] { font-size: 0.9375rem !important; line-height: 24px !important; }
+.bh-main [data-slot='composer-rich-input'] { font-size: 15px !important; line-height: 24px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
 .bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; color: var(--bh-faint) !important; }
 
 /* Honour the system's reduce-motion setting. */
