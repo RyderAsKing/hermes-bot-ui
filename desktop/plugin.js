@@ -144,6 +144,28 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 [data-slot='bots-roster'] [data-roster-key] > div:last-child > div:first-child > span:last-child,
 [data-slot='bots-roster'] [data-roster-key] .font-mono { display: none !important; }
 
+/* Each bot's own state, whichever one is open: working dots in place of the
+   avatar, a bounce when it finishes, and a dot while a reply is unread. */
+[data-slot='bots-roster'] [data-roster-key] > div:first-child { position: relative; }
+[data-slot='bots-roster'] [data-roster-key] > div:first-child > :not(.bh-rowdots) { transition: opacity 0.2s var(--bh-ease), transform 0.3s var(--bh-expo); }
+[data-slot='bots-roster'] [data-roster-key][data-bh-state='run'] > div:first-child > :not(.bh-rowdots) { opacity: 0; transform: scale(0.5); }
+[data-slot='bots-roster'] [data-roster-key].bh-ran > div:first-child > :not(.bh-rowdots) { animation: bh-wiggle 0.6s var(--bh-expo); }
+.bh-rowdots {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none;
+  opacity: 0; transform: scale(0.5); transition: opacity 0.2s var(--bh-ease), transform 0.3s var(--bh-expo);
+}
+.bh-rowdots i { width: 6px; height: 6px; border-radius: 9999px; background: var(--bh-row, var(--bh-text)); }
+[data-bh-state='run'] .bh-rowdots { opacity: 1; transform: none; }
+[data-bh-state='run'] .bh-rowdots i { animation: bh-dot 1.2s infinite ease-in-out; }
+[data-bh-state='run'] .bh-rowdots i:nth-child(2) { animation-delay: 0.15s; }
+[data-bh-state='run'] .bh-rowdots i:nth-child(3) { animation-delay: 0.3s; }
+[data-slot='bots-roster'] [data-roster-key][data-bh-state='new'] .truncate.font-medium { color: var(--bh-text); }
+[data-slot='bots-roster'] [data-roster-key][data-bh-state='new'] .text-xs { color: var(--bh-muted) !important; }
+[data-slot='bots-roster'] [data-roster-key][data-bh-state='new']::after {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: 9999px; background: var(--bh-row, var(--bh-text));
+  animation: bh-pop 0.2s var(--bh-expo);
+}
+
 /* Bots from several sources (this device, gateways) form one list. */
 .bh-section, .bh-section > .grid { display: contents !important; }
 .bh-section > .bh-section-head { display: none !important; }
@@ -166,6 +188,10 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:first-child { justify-content: center !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:last-child { display: none !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] .truncate.font-medium { font-size: 0.8125rem !important; font-weight: 500 !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] .bh-rowdots { gap: 5px; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] .bh-rowdots i { width: 9px; height: 9px; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key] { position: relative; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'][data-bh-state='new']::after { position: absolute; top: 14px; right: 20px; }
 
 /* Footer */
 #${FOOTER_ID} { display: flex; align-items: center; gap: 10px; padding: 12px 16px 14px; background: var(--bh-bg); }
@@ -341,10 +367,8 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 @keyframes bh-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
 
 /* The open bot's avatar works while it works, and bounces once when it is done. */
-html.bh-busy [data-slot='bots-roster'] [data-roster-key].bh-active > div:first-child svg,
 html.bh-busy #${PILL_ID} svg { animation: bh-work 1.1s ease-in-out infinite; }
-html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg,
-html.bh-done [data-slot='bots-roster'] [data-roster-key].bh-active > div:first-child svg { animation: bh-wiggle 0.6s var(--bh-expo); }
+html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg { animation: bh-wiggle 0.6s var(--bh-expo); }
 
 /* The newest message eases in. */
 .bh-main [data-slot='aui_thread-content'] > [data-slot='aui_message-group']:nth-last-child(1 of [data-slot='aui_message-group']) { animation: bh-rise 0.26s var(--bh-expo); }
@@ -506,7 +530,7 @@ html.bh-done [data-slot='bots-roster'] [data-roster-key].bh-active > div:first-c
 
 /* Honour the system's reduce-motion setting. */
 @media (prefers-reduced-motion: reduce) {
-  .bh-main *, .bh-typing-row *, #${PILL_ID} *, .bh-panel, [data-slot='bots-roster'] * { animation: none !important; }
+  .bh-main *, .bh-typing-row *, #${PILL_ID} *, .bh-panel, [data-slot='bots-roster'] *, [data-slot='bots-roster'] *::after { animation: none !important; }
   .bh-status-text { -webkit-mask-image: none; mask-image: none; }
 }
 `
@@ -614,7 +638,7 @@ export default {
     // bot's face while it works, dots while it thinks, and what it is doing in
     // plain words. Each phrase stays up long enough to be read.
     const HOLD = 1400
-    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0
+    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0, typingBot = null, switchedAt = 0
     const later = ms => { if (!timer) timer = ctx.setTimeout(() => { timer = 0; schedule() }, ms) }
     const setBusy = on => {
       if (on === root.classList.contains('bh-busy')) return
@@ -627,13 +651,24 @@ export default {
       }
     }
     const typing = main => {
+      // Another bot opened: the old chat's status belongs to that bot's row.
+      const activeRow = document.querySelector("[data-slot='bots-roster'] .bh-active")
+      const bot = activeRow?.getAttribute('data-roster-key') || null
+      const now = performance.now()
+      if (bot !== typingBot) {
+        typingBot = bot; switchedAt = now
+        root.classList.remove('bh-busy', 'bh-done')
+        busySince = 0; idleSince = 0; shown = ''
+        if (tRow) { tRow.remove(); tRow = null }
+      }
       const content = main.querySelector("[data-slot='aui_thread-content']")
       const live = main.querySelector("[data-slot='aui_response-loading'], [data-slot='aui_turn-activity']")
       const stop = main.querySelector("form[data-slot='composer-root'] button[aria-label='Stop'], form[data-slot='composer-root'] button[aria-label^='Stop ']")
-      const now = performance.now()
+      // Right after a switch the old chat's markers linger for a frame or two.
+      const settling = now - switchedAt < 300 && activeRow?.dataset.bhState !== 'run'
       // A question waiting on you is not the bot working.
       const asking = !!main.querySelector("[data-slot='clarify-inline']:not([data-clarify-settled])")
-      if ((live || stop) && !asking) { idleSince = 0; if (!busySince) busySince = now }
+      if ((live || stop) && !asking && !settling) { idleSince = 0; if (!busySince) busySince = now }
       else if (busySince && !idleSince) idleSince = now
       if (asking) idleSince = idleSince || now - 701
       if (!content || !busySince || (idleSince && now - idleSince > 700)) {
@@ -799,6 +834,33 @@ export default {
       }
     }
 
+    // Hermes keeps a status dot on every session (working, stalled, waiting for
+    // an answer, finished unread). Its colour classes say which; the labels are
+    // translated, so they are not used.
+    const rowState = row => {
+      const dot = row.querySelector("[role='status']")?.className || ''
+      const st = /--ui-accent/.test(dot) ? 'run' : /--ui-success|amber/.test(dot) ? 'new' : ''
+      const was = row.dataset.bhState || ''
+      if (st !== was) {
+        if (st) row.dataset.bhState = st
+        else delete row.dataset.bhState
+        if (was === 'run' && st !== 'run') {
+          row.classList.add('bh-ran')
+          ctx.setTimeout(() => row.classList.remove('bh-ran'), 650)
+        }
+      }
+      const av = row.firstElementChild
+      if (av && !av.querySelector(':scope > .bh-rowdots')) {
+        const dots = document.createElement('span')
+        dots.className = 'bh-rowdots'
+        dots.setAttribute('aria-hidden', 'true')
+        dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'))
+        av.appendChild(dots)
+      }
+      const fill = row.querySelector('path[data-hb-body]')?.getAttribute('fill')
+      if (fill && row.style.getPropertyValue('--bh-row') !== fill) row.style.setProperty('--bh-row', fill)
+    }
+
     const sync = () => {
       const { name, featuredBot } = prefs.get()
 
@@ -892,6 +954,7 @@ export default {
         const on = /row-active-background/.test(row.className)
         if (on) active = row
         if (on !== row.classList.contains('bh-active')) row.classList.toggle('bh-active', on)
+        rowState(row)
       }
       const botName = text(active?.querySelector('.truncate.font-medium'))
       const key = botName + '|' + (main ? 1 : 0)
@@ -974,11 +1037,13 @@ export default {
       observer.disconnect()
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
-      document.querySelectorAll('.bh-label, .bh-typing-row, .bh-more, .bh-drag').forEach(el => el.remove())
+      document.querySelectorAll('.bh-label, .bh-typing-row, .bh-more, .bh-drag, .bh-rowdots').forEach(el => el.remove())
+      document.querySelectorAll('[data-bh-state]').forEach(el => delete el.dataset.bhState)
+      document.querySelectorAll('[data-roster-key]').forEach(el => el.style.removeProperty('--bh-row'))
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
         'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered',
-        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow']) {
+        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow', 'bh-ran']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.classList.remove('bh-flipped', 'bh-busy', 'bh-done')
