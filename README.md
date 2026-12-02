@@ -30,7 +30,9 @@ The plugin restyles Hermes's own markup rather than using SDK slots. That keeps 
 
 ## Settings
 
-**Settings ▸ Plugins ▸ Bot UI** sets the name in the sidebar footer and which bot is featured. Bots are identified by their roster key, for example `local::default`.
+**Settings ▸ Plugins ▸ Bot UI** sets the name in the sidebar footer and which bot sits at the top. By default that is the main bot of a connected gateway, or this device's main bot if there is none.
+
+If you use bots from this device and from a gateway, they show as one list. When two bots share a name, each gets a small label saying where it runs.
 
 To turn it off, use the switch in **Capabilities ▸ Plugins**.
 

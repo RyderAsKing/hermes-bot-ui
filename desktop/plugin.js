@@ -20,7 +20,19 @@ const FOOTER_ID = 'bot-ui-footer'
 const PILL_ID = 'bot-ui-pill'
 const SEARCH_ID = 'bot-ui-search'
 const BOTS_PANE = 'hermes-bots:pane'
-const DEFAULTS = { name: 'You', featured: 'local::default' }
+const DEFAULTS = { name: 'You', featuredBot: '' }
+
+/** The bot shown large at the top: the one picked in settings, else the
+ *  main bot of a connected gateway, else this device's main bot. */
+function pickFeatured(keys, chosen) {
+  if (chosen && keys.includes(chosen)) return chosen
+  return keys.find(k => k.endsWith('::default') && !k.startsWith('local::'))
+    || keys.find(k => k.endsWith('::default'))
+    || keys[0] || ''
+}
+
+/** "192.168.0.210:9119" reads better as "192.168.0.210". */
+const shortSource = label => (label || '').replace(/:\d+$/, '')
 
 const css = featured => `
 :root {
@@ -110,6 +122,14 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 [data-slot='bots-roster'] [data-roster-key] .grid.size-3\\.5,
 [data-slot='bots-roster'] [data-roster-key] > div:last-child > div:first-child > span:last-child,
 [data-slot='bots-roster'] [data-roster-key] .font-mono { display: none !important; }
+
+/* Bots from several sources (this device, gateways) form one list. */
+.bh-section, .bh-section > .grid { display: contents !important; }
+.bh-section > .bh-section-head { display: none !important; }
+[data-slot='bots-roster'] [data-bh-source]::after {
+  content: ' · ' attr(data-bh-source); font-weight: 400; color: var(--bh-muted);
+}
+[data-slot='bots-roster'] [data-roster-key='${featured}'] [data-bh-source]::after { content: none; }
 
 /* Featured bot: a small card with the avatar and name. */
 [data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key] {
@@ -354,8 +374,7 @@ export default {
     document.getElementById(STYLE_ID)?.remove()
     document.head.appendChild(style)
     let styledFor = null
-    const writeStyle = () => {
-      const { featured } = prefs.get()
+    const writeStyle = featured => {
       if (styledFor !== featured) {
         style.textContent = css(featured)
         styledFor = featured
@@ -414,12 +433,45 @@ export default {
       label(panel, 'bh-label-routines', 'Routines', () => add?.click())
     }
 
+    /** With bots from more than one source, Hermes splits the roster into
+     *  collapsible sections. Flatten them (CSS) and keep each bot's source as
+     *  a small tag when two bots share a name. */
+    const tagSources = roster => {
+      const list = roster?.firstElementChild
+      if (!list) return
+      const names = new Map()
+      for (const sec of list.children) {
+        const head = sec.firstElementChild
+        // Source and group-chat sections only; the "Hidden" drawer (border-t) keeps its toggle.
+        if (!head || !head.matches('button[aria-expanded]') || sec.classList.contains('border-t')) continue
+        tag(sec, 'bh-section'); tag(head, 'bh-section-head')
+        // Its header is hidden, so a collapsed section would hide its bots for good.
+        if (head.getAttribute('aria-expanded') === 'false' && !sec.dataset.bhOpened) { sec.dataset.bhOpened = '1'; head.click() }
+        const source = shortSource(text(head.querySelector('.truncate')))
+        for (const row of sec.querySelectorAll('[data-roster-key]')) {
+          const n = row.querySelector('.truncate.font-medium')
+          if (!n) continue
+          const nm = text(n).replace(/ · .*$/, '')
+          names.set(nm, (names.get(nm) || 0) + 1)
+          n.dataset.bhSrc = source
+        }
+      }
+      for (const n of list.querySelectorAll('.bh-section .truncate.font-medium')) {
+        const dup = (names.get(text(n)) || 0) > 1
+        const want = dup ? n.dataset.bhSrc : null
+        if (want) { if (n.getAttribute('data-bh-source') !== want) n.setAttribute('data-bh-source', want) }
+        else if (n.hasAttribute('data-bh-source')) n.removeAttribute('data-bh-source')
+      }
+    }
+
     const sync = () => {
-      writeStyle()
-      const { name } = prefs.get()
+      const { name, featuredBot } = prefs.get()
 
       // Zones: tag them once so the CSS needs no :has() scans.
       const roster = document.querySelector("[data-slot='bots-roster']")
+      tagSources(roster)
+      const keys = roster ? [...roster.querySelectorAll('[data-roster-key]')].map(r => r.getAttribute('data-roster-key')) : []
+      writeStyle(pickFeatured(keys, featuredBot))
       const side = roster?.closest('[data-tree-group]')
       if (side && !side.classList.contains('bh-side')) side.classList.add('bh-side')
       const thread = document.querySelector("[data-slot='thread']")
@@ -548,8 +600,9 @@ export default {
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
       document.querySelectorAll('.bh-label, .bh-typing').forEach(el => el.remove())
+      document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
-        'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty']) {
+        'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.style.removeProperty('--bh-bot')
@@ -567,7 +620,12 @@ export default {
       title: 'Bot UI',
       icon: 'hubot',
       render: function Settings() {
-        const { name, featured } = useValue(prefs)
+        const { name, featuredBot } = useValue(prefs)
+        const bots = [...document.querySelectorAll("[data-slot='bots-roster'] [data-roster-key]")].map(r => {
+          const n = r.querySelector('.truncate.font-medium')
+          const src = n?.dataset.bhSrc
+          return { key: r.getAttribute('data-roster-key'), label: text(n) + (src ? ' · ' + src : '') }
+        }).filter((b, i, all) => all.findIndex(o => o.key === b.key) === i)
         return jsxs('div', {
           className: 'flex flex-col gap-4',
           children: [
@@ -576,8 +634,19 @@ export default {
               jsx(Input, { value: name, onChange: e => save({ name: e.target.value }) })
             ] }),
             jsxs('label', { className: 'flex flex-col gap-1 text-sm', children: [
-              'Featured bot roster key (e.g. local::default)',
-              jsx(Input, { value: featured, onChange: e => save({ featured: e.target.value }) })
+              'Bot at the top of the sidebar',
+              jsxs('select', {
+                className: 'desktop-input-chrome h-9 px-3 text-sm',
+                style: { borderRadius: 12, paddingRight: 12, colorScheme: 'dark' },
+                value: featuredBot,
+                onChange: e => save({ featuredBot: e.target.value }),
+                children: [
+                  jsx('option', { value: '', children: 'Automatic (main bot, server first)' }),
+                  ...bots.map(b => jsx('option', { value: b.key, children: b.label }, b.key)),
+                  featuredBot && !bots.some(b => b.key === featuredBot)
+                    ? jsx('option', { value: featuredBot, children: featuredBot }, featuredBot) : null
+                ]
+              })
             ] })
           ]
         })
