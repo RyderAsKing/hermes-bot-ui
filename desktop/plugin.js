@@ -151,6 +151,64 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-side:not(.bh-tabs) > [data-panel-header] { display: none !important; }
 .bh-main:not(.bh-tabs) > [data-panel-header] { display: none !important; }
 .bh-tabs > .bh-drag { display: none; }
+/* When the strip shows, it is one quiet 48px bar: pill tabs on the left and,
+   in the chat area, the bot's name pill on the right instead of floating
+   over the tabs. */
+.bh-tabs > [data-panel-header] { height: 48px !important; align-items: center; background: var(--bh-bg) !important; border: 0 !important; }
+.bh-tabs > [data-panel-header] [data-zone-tabstrip] { height: 100%; align-items: center; padding-left: 10px; background: transparent !important; }
+.bh-tabs > [data-panel-header] [role='tablist'] { align-items: center; gap: 4px; height: 100%; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] {
+  height: 32px !important; border: 0 !important; border-radius: 9999px !important; padding: 0 6px !important;
+  background: transparent !important; color: var(--bh-muted) !important;
+  font-size: 0.8125rem !important; font-weight: 500 !important; box-shadow: none !important;
+  transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease) !important;
+}
+.bh-tabs > [data-panel-header] [data-slot='pane-tab']::before, .bh-tabs > [data-panel-header] [data-slot='pane-tab']::after { display: none !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab']:hover { background: var(--bh-hover) !important; color: var(--bh-text) !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'][data-active='true'] { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] .pane-tab-content > span:has(.tab-key-hint-icon) { display: none !important; }
+/* Only the open tab shows its close button, with room kept for it so a
+   short name never hides underneath. */
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'][data-closeable][data-active='true'] { padding-right: 28px !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab']:not([data-active='true']) > span.absolute { display: none !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'][data-closeable]:hover > .pane-tab-content { -webkit-mask-image: none !important; mask-image: none !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] > span.absolute { right: 4px !important; align-items: center !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'][data-active='true'] > span.absolute { opacity: 1 !important; pointer-events: auto !important; }
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] button[aria-label='Close'] {
+  width: 22px !important; height: 22px !important; border-radius: 9999px !important; background: transparent !important; color: var(--bh-muted) !important;
+}
+.bh-tabs > [data-panel-header] [data-slot='pane-tab'] button[aria-label='Close']:hover { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+.bh-tabs > [data-panel-header] button[aria-label='New session tab'] {
+  width: 28px !important; height: 28px !important; margin-left: 2px; border-radius: 9999px !important; color: var(--bh-muted) !important;
+}
+.bh-tabs > [data-panel-header] button[aria-label='New session tab']:hover { background: var(--bh-hover) !important; color: var(--bh-text) !important; }
+.bh-main.bh-tabs > [data-panel-header] [data-zone-tabstrip] { padding-right: 180px; }
+.bh-main.bh-tabs > #${PILL_ID} {
+  top: 6px; left: auto; right: calc(12px + var(--panel-titlebar-right, 0px)); transform: none; height: 36px;
+}
+.bh-main.bh-tabs > #${PILL_ID}:active { transform: scale(0.97); }
+.bh-main.bh-tabs [data-slot='aui_thread-content'] { padding-top: 16px; }
+
+/* A bot's screen in its own tab: a plain toolbar over a rounded frame. */
+.bh-main div:has(> [data-remote-screen]) {
+  margin: 0 12px 12px; border-radius: 16px; overflow: hidden;
+}
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b {
+  border: 0 !important; min-height: 44px; padding: 0 12px 0 16px !important; gap: 10px !important;
+  font-size: 0.8125rem !important; color: var(--bh-text);
+}
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b > i.codicon-device-desktop { display: none; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b > span.font-medium { font-weight: 500 !important; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b > span.text-muted-foreground { color: var(--bh-faint) !important; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b > span.rounded { background: none !important; padding: 0 !important; color: var(--bh-muted) !important; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b button {
+  height: 30px !important; border-radius: 9999px !important; font-size: 0.8125rem !important;
+}
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b button[data-slot='button'] { padding: 0 14px !important; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b button[data-slot='button'] > i { display: none; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b button[aria-label] { width: 30px !important; padding: 0 !important; color: var(--bh-muted) !important; }
+.bh-main div:has(> div > [data-remote-screen]) > div.border-b button[aria-label]:hover { background: var(--bh-hover) !important; color: var(--bh-text) !important; }
 
 /* ---------- sidebar ---------- */
 .bh-pane { position: relative; background: var(--bh-bg); padding-top: 52px; }
@@ -341,9 +399,13 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-screen > button:not(:has(img, video, canvas)) { height: 64px !important; }
 .bh-screen > button:not(:has(img, video, canvas)) > span:first-child { display: none !important; }
 .bh-screen > button:not(:has(img, video, canvas)) > span:last-child { top: 0 !important; padding: 0 12px 0 16px !important; }
-/* A live screen keeps its picture; only the caption bar loses the gradient. */
-.bh-screen > button:has(img, video, canvas) { background: #000 !important; }
-.bh-screen > button:has(img, video, canvas) > span:last-child { background: linear-gradient(transparent, #000000b3) !important; padding-top: 24px !important; }
+/* A live screen: the picture on top, the caption and button below it. */
+.bh-screen > button:has(img, video, canvas) { height: auto !important; display: flex !important; flex-direction: column; padding: 6px !important; }
+.bh-screen > button > :is(img, video, canvas) {
+  position: static !important; width: 100% !important; height: auto !important; aspect-ratio: 16 / 10; object-fit: cover;
+  border-radius: 11px; background: #000;
+}
+.bh-screen > button:has(img, video, canvas) > span:last-child { position: relative !important; inset: auto !important; padding: 10px 6px 4px 8px !important; }
 .bh-panel > .border-t { display: none !important; }
 .bh-jobs { flex: none !important; padding: 0 !important; }
 .bh-jobs > div.grid { padding: 0 !important; gap: 8px !important; }
@@ -366,14 +428,16 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-jobs > div.grid > div > div:last-child > span > i { display: none !important; }
 .bh-jobs > div.grid > div > div:last-child > span.ml-auto { color: var(--bh-faint) !important; }
 .bh-jobs-empty {
-  place-items: stretch !important; padding: 14px !important; background: transparent;
-  border: 1px solid var(--bh-rim); border-radius: 12px; text-align: left !important;
+  place-items: stretch !important; padding: 14px 16px 16px !important; background: var(--bh-hover);
+  border: 0; border-radius: 16px; text-align: left !important;
 }
-.bh-jobs-empty > div { align-items: flex-start !important; }
+.bh-jobs-empty > div { align-items: flex-start !important; gap: 4px !important; }
 .bh-jobs-empty i.codicon-watch { display: none; }
-.bh-jobs-empty p:first-of-type { font-size: 0.875rem !important; color: var(--bh-text) !important; }
-.bh-jobs-empty p + p { font-size: 0.8125rem !important; line-height: 18px !important; color: var(--bh-muted) !important; max-width: none !important; }
-.bh-jobs-empty button { height: 32px !important; padding: 0 14px !important; border-radius: 10px !important; font-size: 0.8125rem !important; background: var(--bh-text) !important; color: #1e1d1d !important; }
+.bh-jobs-empty p:first-of-type { font-size: 0.875rem !important; font-weight: 500 !important; color: var(--bh-text) !important; }
+.bh-jobs-empty p + p { font-size: 0.8125rem !important; line-height: 18px !important; color: var(--bh-muted) !important; max-width: none !important; text-wrap: pretty; }
+.bh-jobs-empty > div > div { margin-top: 8px !important; }
+.bh-jobs-empty button { height: 32px !important; padding: 0 14px !important; border-radius: 9999px !important; font-size: 0.8125rem !important; background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+.bh-jobs-empty button:hover { background: #ffffff21 !important; }
 
 /* No sidebar hide button on desktop widths; narrow windows keep it. */
 @media (min-width: 900px) {
