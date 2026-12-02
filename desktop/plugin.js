@@ -242,6 +242,8 @@ body:has(.bh-main) footer[data-slot='statusbar'] { display: none !important; }
 [data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 0.9375rem !important; line-height: 22px; font-weight: 500 !important; color: var(--bh-soft); transition: color 120ms var(--bh-ease); }
 [data-slot='bots-roster'] [data-roster-key]:is(:hover, .bh-active) .truncate.font-medium { color: var(--bh-text); }
 [data-slot='bots-roster'] [data-roster-key] .text-xs { font-size: 0.8125rem !important; color: var(--bh-faint) !important; }
+/* Hovering a bot is just the hover: no tooltip over its name. */
+[data-slot='bots-roster'] [data-roster-key] :is(span, i)[data-state] { pointer-events: none; }
 [data-slot='bots-roster'] [data-roster-key] .grid.size-3\\.5,
 [data-slot='bots-roster'] [data-roster-key] > div:last-child > div:first-child > span:last-child,
 [data-slot='bots-roster'] [data-roster-key] .font-mono { display: none !important; }
