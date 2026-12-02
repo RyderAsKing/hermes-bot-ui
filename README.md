@@ -5,8 +5,10 @@ A desktop plugin that turns Hermes Bot Mode into a messenger: one long-running c
 ![Chatting with a bot](docs/chat.png)
 
 - **Sidebar:** only your bots. The main bot sits on top with a large avatar, and the rest are listed below with their latest message.
-- **Chat:** your messages show in the bot's colour on the right, and its replies show in grey bubbles on the left.
-- **No working-out:** tool calls, reasoning and changed-file cards are hidden. While the bot works, you see a typing indicator with its current step.
+- **Chat:** your messages show in a deeper shade of the bot's colour on the right, and its replies show in grey bubbles on the left. Long messages fold after seven lines with **Show more**.
+- **No working-out:** tool calls, reasoning and changed-file cards are hidden. While the bot works, a status row shows its avatar, dots while it thinks, and what it is doing in plain words.
+- **Questions:** when the bot asks you something, the options show as one card with lettered choices.
+- **Composer:** a single pill that moves its buttons to a row underneath once you write more than one line.
 - **Bot panel:** click the bot's name at the top of the chat to open a panel with its computer and routines (scheduled jobs).
 - **Rounded look:** menus, dialogs, inputs and settings get soft corners.
 
