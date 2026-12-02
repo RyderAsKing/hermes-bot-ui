@@ -488,7 +488,7 @@ html.bh-proxy [data-radix-popper-content-wrapper]:has([data-slot='dropdown-menu-
 .bh-main [data-slot='aui_user-message-root'] .sticky-human-clamp { -webkit-line-clamp: unset !important; max-height: none !important; -webkit-mask-image: none !important; mask-image: none !important; overflow: visible !important; }
 /* Long messages: seven lines, then "Show more". */
 .bh-main .bh-long { position: relative; }
-.bh-main [data-slot='aui_user-message-root'] .bh-long > button.composer-human-message { padding-bottom: 30px !important; }
+.bh-main [data-slot='aui_user-message-root'] .bh-long > :is(button.composer-human-message, div.composer-human-message[data-selectable-text]) { padding-bottom: 30px !important; }
 .bh-main .bh-long:not(.bh-open) .sticky-human-clamp {
   max-height: 154px !important; overflow: hidden !important;
   -webkit-mask-image: linear-gradient(#000 0, #000 calc(100% - 28px), transparent) !important;
@@ -631,14 +631,14 @@ html:not(.bh-switch) .bh-main [data-slot='aui_thread-viewport'] { transition: op
 .bh-main [data-slot='aui_user-message-root'] [data-slot='popover-anchor'] {
   width: fit-content !important; max-width: min(584px, 80%) !important; margin-left: auto;
 }
-.bh-main [data-slot='aui_user-message-root'] button.composer-human-message {
+.bh-main [data-slot='aui_user-message-root'] :is(button.composer-human-message, div.composer-human-message[data-selectable-text]) {
   background: color-mix(in srgb, var(--bh-bot) 76%, #000) !important; color: #fff !important;
   border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
   border-radius: 18px !important; padding: 7px 12px !important; width: fit-content !important; text-align: left;
   font-size: 0.9375rem !important; line-height: 22px !important;
 }
-.bh-main [data-slot='aui_user-message-root'] button.composer-human-message * { color: #fff !important; }
-.bh-main [data-slot='aui_user-message-root'] button.composer-human-message .sticky-human-clamp * { line-height: 22px !important; }
+.bh-main [data-slot='aui_user-message-root'] :is(button.composer-human-message, div.composer-human-message[data-selectable-text]) * { color: #fff !important; }
+.bh-main [data-slot='aui_user-message-root'] :is(button.composer-human-message, div.composer-human-message[data-selectable-text]) .sticky-human-clamp * { line-height: 22px !important; }
 
 /* Images you attach sit on your side too. */
 .bh-main [data-slot='aui_directive-text'] { margin-left: auto; }
@@ -818,10 +818,99 @@ html:not(.bh-switch) .bh-main [data-slot='aui_thread-viewport'] { transition: op
 
 .bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; color: var(--bh-faint) !important; }
 
+/* ---------- phone ----------
+   On a narrow screen it works like a messaging app: the bot list is the home
+   screen, a chat slides in over it, and the bot panel slides in over the chat.
+   Back (the button or the system gesture) slides each one away again. */
+html.bh-m { --bh-push: cubic-bezier(0.32, 0.72, 0, 1); }
+html.bh-m, html.bh-m body { overscroll-behavior: none; }
+html.bh-m * { -webkit-tap-highlight-color: transparent; }
+html.bh-m :is([aria-label='Hide sidebar'], [aria-label='Show sidebar']),
+html.bh-m [data-narrow-overlay-backdrop],
+html.bh-m [data-narrow-overlay] > .bh-m-tabs { display: none !important; }
+html.bh-m .bh-stage { overflow: hidden; }
+html.bh-m [data-narrow-overlay='${BOTS_PANE}'] {
+  width: 100% !important; padding-top: 0 !important; border: 0 !important; box-shadow: none !important;
+  background: var(--bh-bg) !important; transition: transform 380ms var(--bh-push);
+}
+html.bh-m [data-narrow-overlay='${BOTS_PANE}']::after {
+  content: ''; position: absolute; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none;
+  transition: opacity 380ms var(--bh-push);
+}
+html.bh-m:not(.bh-m-list) [data-narrow-overlay='${BOTS_PANE}'] { transform: translateX(-28%); }
+html.bh-m:not(.bh-m-list) [data-narrow-overlay='${BOTS_PANE}']::after { opacity: 0.45; }
+html.bh-m .bh-main {
+  z-index: 41; background: var(--bh-bg) !important; box-shadow: -1px 0 0 var(--bh-line);
+  transition: transform 380ms var(--bh-push), visibility 0s;
+}
+html.bh-m.bh-m-list .bh-main { transform: translateX(100%); visibility: hidden; transition: transform 380ms var(--bh-push), visibility 0s 380ms; }
+
+/* The list: a large title, roomier rows, and press states instead of hover. */
+html.bh-m .bh-pane { padding-top: 64px; }
+html.bh-m .bh-pane::before {
+  content: 'Bots'; position: absolute; top: 14px; left: 22px; font-size: 1.625rem; line-height: 36px; font-weight: 600; color: var(--bh-text);
+}
+html.bh-m .bh-pane > div:first-child, html.bh-m #${SEARCH_ID} { top: 15px; }
+html.bh-m .bh-pane > div:first-child button[aria-label='New bot or group chat'], html.bh-m #${SEARCH_ID} { width: 36px !important; height: 36px !important; }
+html.bh-m [data-slot='bots-roster'] > div { padding: 0 8px 12px !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key] { gap: 14px !important; padding: 10px 12px !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key] > div:first-child :is(svg, img) { width: 48px !important; height: 48px !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 1rem !important; color: var(--bh-text); }
+html.bh-m [data-slot='bots-roster'] [data-roster-key] .text-xs { font-size: 0.875rem !important; line-height: 20px; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key='${featured}'] .truncate.font-medium { font-size: 0.875rem !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child :is(svg, img) { width: 72px !important; height: 72px !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key][data-roster-key]:is(:hover, .bh-active) { background: transparent !important; }
+html.bh-m [data-slot='bots-roster'] [data-roster-key][data-roster-key]:active { background: var(--bh-fill) !important; }
+html.bh-m #${FOOTER_ID} { padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); }
+
+/* The chat: back on the left, the bot's name in the middle. */
+#bot-ui-back { display: none; }
+html.bh-m #bot-ui-back {
+  display: grid; place-items: center; position: absolute; top: 8px; left: 6px; z-index: 45;
+  width: 40px; height: 40px; border: 0; border-radius: 9999px; background: transparent; color: var(--bh-text); cursor: pointer;
+  transition: background-color 120ms var(--bh-ease);
+}
+html.bh-m #bot-ui-back:active { background: var(--bh-fill); }
+html.bh-m #bot-ui-back i { font-size: 22px !important; }
+html.bh-m #${PILL_ID} { max-width: calc(100% - 112px); }
+html.bh-m #${PILL_ID} > span { overflow: hidden; text-overflow: ellipsis; }
+html.bh-m #${PILL_ID}:hover { box-shadow: inset 0 0 0 0.5px #ffffff2e, inset 0 0 0 0.5px #00000038, inset 0 0.5px 0 #ffffff38, 0 2px 8px #0000002e; }
+html.bh-m .bh-main [data-slot='aui_thread-content'] { padding-top: 60px; }
+html.bh-m .bh-main [data-slot='aui_thread-viewport'].bh-scrolled {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 76px);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 76px);
+}
+/* Editing stays on your latest message only. */
+html.bh-m .bh-main [data-slot='aui_message-group']:has(~ [data-slot='aui_message-group']) [data-slot='aui_user-touch-edit'] { display: none !important; }
+html.bh-m .bh-main [data-slot='aui_assistant-message-content'] { max-width: 86%; }
+html.bh-m .bh-main [data-slot='aui_user-message-root'] [data-slot='popover-anchor'] { max-width: 86% !important; }
+html.bh-m .bh-main [data-slot='composer-dock'] { max-width: calc(100% - 20px) !important; }
+html.bh-m .bh-main [data-slot='composer-rich-input'] { font-size: 16px !important; }
+/* One line while short, as on a wider screen (Hermes stacks it on phones). */
+html.bh-m .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div.grid { grid-template-columns: auto minmax(0, 1fr) auto !important; }
+html.bh-m .bh-main form[data-slot='composer-root']:not(.bh-multi) [data-slot='composer-fade'] > div.grid { grid-template-areas: "menu input controls" !important; }
+
+/* The bot panel: a page of its own, back on the left. */
+html.bh-m .bh-info {
+  position: fixed !important; inset: 0; z-index: 60; flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+  border: 0 !important; transition: transform 320ms var(--bh-push); animation: bh-m-push 380ms var(--bh-push);
+}
+html.bh-m .bh-info.bh-m-leaving { transform: translateX(100%); }
+@keyframes bh-m-push { from { transform: translateX(100%); } }
+html.bh-m .bh-info [data-panel-header] { height: 52px !important; }
+html.bh-m .bh-info button[aria-label='Minimize'] {
+  position: fixed; top: 8px; left: 6px; right: auto; z-index: 5; width: 40px !important; height: 40px !important;
+  border-radius: 9999px !important; background: transparent !important; color: var(--bh-text) !important; opacity: 1 !important; visibility: visible !important;
+}
+html.bh-m .bh-info button[aria-label='Minimize']:active { background: var(--bh-fill) !important; }
+html.bh-m .bh-info button[aria-label='Minimize'] i { font-size: 22px !important; opacity: 1 !important; visibility: visible !important; }
+html.bh-m .bh-info button[aria-label='Minimize'] i::before { content: '\\eab5' !important; }
+
 /* Honour the system's reduce-motion setting. */
 @media (prefers-reduced-motion: reduce) {
   .bh-main *, .bh-typing-row *, #${PILL_ID} *, .bh-panel, [data-slot='bots-roster'] *, [data-slot='bots-roster'] *::after { animation: none !important; }
   .bh-status-text { -webkit-mask-image: none; mask-image: none; }
+  html.bh-m :is(.bh-main, [data-narrow-overlay], [data-narrow-overlay]::after, .bh-info) { transition: none !important; animation: none !important; }
 }
 `
 
@@ -1144,6 +1233,108 @@ export default {
     }
     document.addEventListener('scroll', onScroll, true)
     ctx.onDispose(() => document.removeEventListener('scroll', onScroll, true))
+
+    // ---------- phone ----------
+    // Hermes shows the sidebar on a narrow screen as an overlay that unmounts
+    // once closed. Here it stays open as the home screen and the chat slides
+    // over it. Each screen pushed gets a history entry, so the system back
+    // gesture steps back one screen like it would in an app.
+    const narrow = window.matchMedia('(max-width: 639.98px)')
+    const phone = () => root.classList.contains('bh-m')
+    let listMode = true, openTries = 0, openAt = 0, infoWas = false, letClose = false
+    root.classList.add('bh-m-list')
+    const setList = on => {
+      listMode = on
+      if (on !== root.classList.contains('bh-m-list')) root.classList.toggle('bh-m-list', on)
+    }
+    const screenNow = () => history.state?.bhScreen
+    const pushScreen = name => {
+      // The entry under the first screen is the list, so going back to it shows the list.
+      if (name === 'chat') history.replaceState({ ...(history.state || {}), bhList: 1, bhScreen: undefined }, '', location.href)
+      history.pushState({ ...(history.state || {}), bhList: undefined, bhScreen: name }, '', location.href)
+    }
+    const closeInfo = () => {
+      const box = infoBox
+      if (!box?.classList.contains('bh-info') || box.classList.contains('bh-m-leaving')) return
+      box.classList.add('bh-m-leaving')
+      ctx.setTimeout(() => {
+        box.classList.remove('bh-m-leaving')
+        letClose = true
+        try { (box.querySelector("button[aria-label='Minimize']") || box.querySelector("button[aria-label='Close']"))?.click() } finally { letClose = false }
+      }, 300)
+    }
+    const goBack = () => {
+      if (infoBox?.classList.contains('bh-info')) {
+        if (screenNow() === 'info') history.back(); else closeInfo()
+      } else if (!listMode) {
+        if (screenNow() === 'chat') history.back(); else setList(true)
+      }
+    }
+    // Hermes changing route fires popstate too; those entries carry no marker.
+    const onPop = () => {
+      if (!phone()) return
+      if (screenNow() !== 'info' && infoBox?.classList.contains('bh-info')) closeInfo()
+      if (history.state?.bhList) setList(true)
+    }
+    // A bot tapped in the list: its chat slides in once Hermes has routed to it.
+    const onOpen = e => {
+      if (!phone() || e.button) return
+      const row = e.target?.closest?.("[data-slot='bots-roster'] [data-roster-key]")
+      if (!row) return
+      setList(false)
+      const before = location.href
+      let frames = 0
+      const mark = () => {
+        if (location.href === before && frames++ < 12) return requestAnimationFrame(mark)
+        if (!listMode && !screenNow()) pushScreen('chat')
+      }
+      requestAnimationFrame(mark)
+    }
+    // The panel's own close button becomes back, with the page sliding away.
+    const onInfoClose = e => {
+      if (letClose || !phone()) return
+      if (!e.target?.closest?.(".bh-info button[aria-label='Minimize']")) return
+      e.preventDefault(); e.stopPropagation()
+      goBack()
+    }
+    document.addEventListener('click', onOpen, true)
+    document.addEventListener('click', onInfoClose, true)
+    window.addEventListener('popstate', onPop)
+    const onNarrow = () => schedule()
+    narrow.addEventListener('change', onNarrow)
+    ctx.onDispose(() => {
+      document.removeEventListener('click', onOpen, true)
+      document.removeEventListener('click', onInfoClose, true)
+      window.removeEventListener('popstate', onPop)
+      narrow.removeEventListener('change', onNarrow)
+      document.getElementById('bot-ui-back')?.remove()
+      for (const c of ['bh-stage', 'bh-m-tabs', 'bh-m-leaving']) document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
+      root.classList.remove('bh-m', 'bh-m-list')
+    })
+    const phoneSync = main => {
+      const overlay = document.querySelector(`[data-narrow-overlay='${BOTS_PANE}']`)
+      if (narrow.matches && !overlay && openTries < 5 && performance.now() - openAt > 800) {
+        openTries++; openAt = performance.now()
+        window.dispatchEvent(new CustomEvent('hermes:pane-toggle-reveal', { detail: { id: BOTS_PANE, mode: 'open' } }))
+      }
+      if (overlay) {
+        openTries = 0
+        tag(overlay.parentElement, 'bh-stage')
+        tag([...overlay.children].find(c => c.querySelector('[data-narrow-overlay-tab]')), 'bh-m-tabs')
+      }
+      const on = narrow.matches && !!overlay && !!main
+      if (on !== phone()) root.classList.toggle('bh-m', on)
+      if (!on) return
+      if (main && document.getElementById('bot-ui-back')?.parentElement !== main) {
+        document.getElementById('bot-ui-back')?.remove()
+        const back = button('Back', 'chevron-left', goBack)
+        back.id = 'bot-ui-back'
+        main.appendChild(back)
+      }
+      const infoOpen = !!infoBox?.classList.contains('bh-info')
+      if (infoOpen && !infoWas && screenNow() !== 'info') pushScreen('info')
+      infoWas = infoOpen
+    }
 
     const tag = (el, cls) => { if (el && !el.classList.contains(cls)) el.classList.add(cls) }
     const label = (panel, cls, title, onAdd) => {
@@ -1512,6 +1703,7 @@ export default {
         const vp = main.querySelector("[data-slot='aui_thread-viewport']")
         if (vp) { const sc = vp.scrollTop > 4; if (sc !== vp.classList.contains('bh-scrolled')) vp.classList.toggle('bh-scrolled', sc) }
       }
+      phoneSync(main)
     }
 
     // One pass per frame at most, however busy the stream gets.

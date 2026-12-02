@@ -10,6 +10,7 @@ A desktop plugin that turns Hermes Bot Mode into a messenger: one long-running c
 - **Questions:** when the bot asks you something, the options show as one card with lettered choices.
 - **Composer:** a single pill that moves its buttons to a row underneath once you write more than one line.
 - **Bot panel:** click the bot's name at the top of the chat to open a panel with its computer, its reasoning level (Low, Medium, High or Max) and its routines (scheduled jobs).
+- **Phone:** on a narrow screen, such as the Webapp on a phone, it works like a messaging app. The bot list is the home screen, a chat slides in over it, and the bot panel slides in over the chat. The back button or the system back gesture returns one screen. The reasoning level is not available there, because Hermes hides it on narrow screens.
 - **No status bar:** Hermes's bottom bar (sign-in, folder, cache, versions) is hidden while a bot chat is open.
 - **One look everywhere:** menus, dialogs, inputs, switches and settings get soft corners and the same dark monochrome palette, replacing the theme's accent colour.
 
