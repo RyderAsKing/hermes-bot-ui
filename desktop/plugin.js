@@ -201,6 +201,14 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-flipped .bh-info { border-left: 0; border-right: 1px solid var(--bh-line); }
 .bh-info { flex: 0 1 320px !important; min-width: 280px !important; }
 .bh-aside-off { display: none !important; }
+/* The pane headers are hidden, and in Desktop they were what you dragged the
+   window by. A thin strip along the top of each pane takes their place, clear
+   of the window controls; the buttons on it stay clickable. */
+.bh-drag {
+  position: absolute; top: 0; left: var(--panel-titlebar-left, 0px); right: var(--panel-titlebar-right, 0px);
+  height: 48px; z-index: 2; pointer-events: none; -webkit-app-region: drag; app-region: drag;
+}
+#${PILL_ID}, #${SEARCH_ID}, .bh-pane > div:first-child button, .bh-info button[aria-label='Minimize'] { -webkit-app-region: no-drag; app-region: no-drag; }
 .bh-grow { flex-grow: 1 !important; }
 .bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
 .bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
@@ -844,6 +852,18 @@ export default {
       for (const el of document.querySelectorAll('.bh-grow')) if (!grow.has(el)) el.classList.remove('bh-grow')
       for (const el of grow) tag(el, 'bh-grow')
 
+      // Window drag strips (Desktop), first in each pane so its buttons win.
+      for (const zone of [side, main, infoBox?.querySelector('[data-tree-group]')]) {
+        if (!zone) continue
+        const strip = zone.firstElementChild
+        if (strip?.classList.contains('bh-drag')) continue
+        zone.querySelector(':scope > .bh-drag')?.remove()
+        const el = document.createElement('div')
+        el.className = 'bh-drag'
+        el.setAttribute('aria-hidden', 'true')
+        zone.prepend(el)
+      }
+
       const pane = roster?.parentElement
       if (pane) {
         if (!pane.classList.contains('bh-pane')) pane.classList.add('bh-pane')
@@ -954,7 +974,7 @@ export default {
       observer.disconnect()
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
-      document.querySelectorAll('.bh-label, .bh-typing-row, .bh-more').forEach(el => el.remove())
+      document.querySelectorAll('.bh-label, .bh-typing-row, .bh-more, .bh-drag').forEach(el => el.remove())
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
         'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered',
