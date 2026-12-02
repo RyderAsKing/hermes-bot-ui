@@ -100,12 +100,12 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 
 [data-slot='bots-roster'] > div { gap: 2px !important; padding: 0 12px 12px !important; }
 [data-slot='bots-roster'] [data-roster-key] {
-  gap: 12px !important; padding: 8px 8px !important; border-radius: 10px !important;
+  gap: 12px !important; padding: 9px 10px !important; border-radius: 12px !important;
 }
 [data-slot='bots-roster'] [data-roster-key]:hover { background: #1c1c1c !important; }
 [data-slot='bots-roster'] [data-roster-key].bh-active { background: var(--bh-raised-2) !important; }
-[data-slot='bots-roster'] [data-roster-key] > div:first-child svg { width: 38px !important; height: 38px !important; }
-[data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 0.875rem !important; font-weight: 600 !important; color: var(--bh-text); }
+[data-slot='bots-roster'] [data-roster-key] > div:first-child svg { width: 40px !important; height: 40px !important; }
+[data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 0.9375rem !important; font-weight: 500 !important; color: var(--bh-text); }
 [data-slot='bots-roster'] [data-roster-key] .text-xs { font-size: 0.8125rem !important; color: var(--bh-muted) !important; }
 [data-slot='bots-roster'] [data-roster-key] .grid.size-3\\.5,
 [data-slot='bots-roster'] [data-roster-key] > div:last-child > div:first-child > span:last-child,
@@ -114,23 +114,25 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 /* Featured bot: a small card with the avatar and name. */
 [data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key] {
   order: -1; flex-direction: column !important; justify-content: center !important;
-  width: 96px !important; justify-self: center; margin: 4px auto 14px;
-  gap: 6px !important; padding: 12px 6px 10px !important;
-  background: var(--bh-raised-2) !important; border-radius: 14px !important;
+  width: 112px !important; justify-self: center; margin: 4px auto 16px;
+  gap: 8px !important; padding: 12px 6px 10px !important;
+  background: transparent !important; border-radius: 16px !important;
 }
-[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child svg { width: 54px !important; height: 54px !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key]:hover { background: #1c1c1c !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key].bh-active { background: var(--bh-raised-2) !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child svg { width: 64px !important; height: 64px !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child { flex: none !important; width: 100%; text-align: center; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:first-child { justify-content: center !important; }
 [data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:last-child { display: none !important; }
-[data-slot='bots-roster'] [data-roster-key='${featured}'] .truncate.font-medium { font-size: 0.78rem !important; font-weight: 500 !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] .truncate.font-medium { font-size: 0.8125rem !important; font-weight: 500 !important; }
 
 /* Footer */
 #${FOOTER_ID} { display: flex; align-items: center; gap: 10px; padding: 12px 16px 14px; background: var(--bh-bg); }
 #${FOOTER_ID} .bh-avatar {
-  width: 32px; height: 32px; border-radius: 9999px; display: grid; place-items: center;
-  background: #333; color: #f2f2f2; font-size: 0.8rem; font-weight: 600;
+  width: 36px; height: 36px; border-radius: 9999px; display: grid; place-items: center;
+  background: #333; color: #f2f2f2; font-size: 0.875rem; font-weight: 600;
 }
-#${FOOTER_ID} .bh-name { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 600; color: var(--bh-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#${FOOTER_ID} .bh-name { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 500; color: var(--bh-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #${FOOTER_ID} button {
   width: 34px; height: 34px; border-radius: 9999px; display: grid; place-items: center;
   background: var(--bh-raised-2); color: var(--bh-text); border: 0; cursor: pointer;
@@ -141,23 +143,72 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 /* Floating bot name at the top of the conversation. */
 #${PILL_ID} {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 45;
-  display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+  display: flex; align-items: center; gap: 8px; padding: 7px 16px 7px 9px;
   background: #1f1f1f; border: 1px solid #2e2e2e; border-radius: 9999px;
-  font-size: 0.875rem; font-weight: 600; color: var(--bh-text); cursor: pointer;
+  font-size: 0.9375rem; font-weight: 600; color: var(--bh-text); cursor: pointer;
 }
 #${PILL_ID}:hover { background: #242424; }
 
 /* Bot info panel (the Routines pane, opened from the name pill). */
 .bh-info, .bh-info [data-tree-group] { background: var(--bh-bg) !important; }
 .bh-info { border-left: 1px solid #1f1f1f; }
+.bh-info { flex: 0 0 clamp(320px, 26vw, 500px) !important; }
 .bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
 .bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
+/* The panel's minimize control reads as a round close button. */
+.bh-info button[aria-label='Minimize'] {
+  position: absolute; top: 12px; right: 12px; z-index: 5; width: 34px !important; height: 34px !important;
+  border-radius: 9999px !important; background: var(--bh-raised-2) !important; color: var(--bh-text) !important;
+}
+.bh-info button[aria-label='Minimize']:hover { background: #303030 !important; }
+.bh-info button[aria-label='Minimize'], .bh-info button[aria-label='Minimize'] * { opacity: 1 !important; visibility: visible !important; }
+.bh-info button[aria-label='Minimize'] i { font-size: 14px !important; }
+.bh-info button[aria-label='Minimize'] i::before { content: '\\ea76' !important; }
+.bh-panel { padding: 8px 16px 24px; gap: 0; }
+.bh-panel > * { margin: 0 !important; }
+.bh-panel > .bh-head { order: 0; }
+.bh-panel > .bh-label-computer { order: 1; }
+.bh-panel > .bh-screen { order: 2; }
+.bh-panel > .bh-label-routines { order: 3; }
+.bh-panel > .bh-jobs { order: 4; }
+.bh-head {
+  position: relative; flex-direction: column; gap: 10px !important;
+  padding: 24px 0 20px !important; text-align: center;
+}
+.bh-head > svg, .bh-head > :first-child svg { width: 72px !important; height: 72px !important; }
+.bh-head > div { flex: none !important; width: 100%; }
+.bh-head > div > div:first-child { justify-content: center; }
+.bh-head > div > div:first-child > div { font-size: 1.125rem !important; font-weight: 600 !important; }
+.bh-head > div > div:last-child { display: none; }
+.bh-head > button { display: none !important; }
+.bh-label { font-size: 0.8125rem; color: var(--bh-muted); padding: 0 4px 8px; display: flex; align-items: center; justify-content: space-between; }
+.bh-label button {
+  width: 26px; height: 26px; border-radius: 9999px; display: grid; place-items: center;
+  background: transparent; color: var(--bh-muted); border: 0; cursor: pointer; font-size: 18px; line-height: 1;
+}
+.bh-label button:hover { background: var(--bh-raised-2); color: var(--bh-text); }
+.bh-screen { padding: 0 0 20px !important; }
+.bh-screen > button { border-radius: 16px !important; aspect-ratio: auto !important; height: clamp(120px, 11vw, 168px) !important; border-color: var(--bh-line) !important; }
+.bh-screen > button span.rounded-md { border-radius: 9999px !important; padding: 5px 12px !important; font-size: 0.75rem !important; }
+.bh-screen > button .min-w-0 > * { font-size: 0.875rem !important; }
+.bh-screen > button .min-w-0 > * + * { font-size: 0.75rem !important; }
+.bh-panel > .border-t { display: none !important; }
+.bh-jobs { flex: none !important; padding: 0 !important; }
+.bh-jobs-empty {
+  place-items: stretch !important; padding: 20px !important; background: var(--bh-raised);
+  border: 1px solid var(--bh-line); border-radius: 16px; text-align: left !important;
+}
+.bh-jobs-empty > div { align-items: flex-start !important; }
+.bh-jobs-empty i.codicon-watch { display: none; }
+.bh-jobs-empty p:first-of-type { font-size: 0.9375rem !important; }
+.bh-jobs-empty p + p { font-size: 0.8125rem !important; max-width: none !important; }
+.bh-jobs-empty button { height: 32px !important; padding: 0 14px !important; font-size: 0.8125rem !important; background: #f2f2f2 !important; color: #111 !important; }
 
 /* No sidebar hide button on desktop widths; narrow windows keep it. */
 @media (min-width: 900px) {
   [aria-label='Hide sidebar'], [aria-label='Show sidebar'] { display: none !important; }
 }
-#${PILL_ID} svg { width: 22px; height: 22px; }
+#${PILL_ID} svg { width: 24px; height: 24px; }
 #${PILL_ID}:empty { display: none; }
 
 .bh-main [data-slot='aui_thread-content'] { max-width: 60rem !important; padding-top: 56px; }
@@ -234,13 +285,15 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { border-radius: 9999px !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-surface'] > div:first-child { background: #1a1a1a !important; opacity: 1 !important; }
 .bh-main form[data-slot='composer-root'] [data-slot='composer-surface'][data-slot] { border-color: var(--bh-line) !important; background: #1a1a1a !important; }
-.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { padding: 4px 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { padding: 6px 8px 6px 10px !important; -webkit-mask-image: none !important; mask-image: none !important; }
 .bh-main form[data-slot='composer-root'] button[aria-label^='Model'],
 .bh-main form[data-slot='composer-root'] button[aria-label^='Effort'],
 .bh-main form[data-slot='composer-root'] button[aria-label='Voice chat engine'] { display: none !important; }
 .bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation'] {
   background: var(--bh-bot) !important; color: #fff !important; border-radius: 9999px !important;
+  width: 32px !important; height: 32px !important;
 }
+.bh-main [data-slot='composer-rich-input'] { font-size: 0.9375rem !important; }
 .bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; }
 `
 
@@ -323,6 +376,43 @@ export default {
       }
     }
 
+    const tag = (el, cls) => { if (el && !el.classList.contains(cls)) el.classList.add(cls) }
+    const label = (panel, cls, title, onAdd) => {
+      if (panel.querySelector(':scope > .' + cls)) return
+      const el = document.createElement('div')
+      el.className = 'bh-label ' + cls
+      const t = document.createElement('span')
+      t.textContent = title
+      el.append(t)
+      if (onAdd) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.title = 'New scheduled job'
+        b.setAttribute('aria-label', 'New scheduled job')
+        b.textContent = '+'
+        b.onclick = onAdd
+        el.append(b)
+      }
+      panel.appendChild(el)
+    }
+    /** Lay the bot's info panel out as: avatar and name, its computer, its routines. */
+    const tagInfo = box => {
+      const screen = box.querySelector("button[aria-label^='Screen']")?.parentElement
+      const panel = screen?.parentElement
+      if (!panel) return
+      const add = box.querySelector("[data-slot='tooltip-trigger'][aria-label='New cron']")
+      const head = add?.parentElement
+      tag(panel, 'bh-panel'); tag(screen, 'bh-screen'); tag(head, 'bh-head')
+      const jobs = [...panel.children].reverse().find(c => c !== head && c !== screen && !c.classList.contains('bh-label') && !c.classList.contains('border-t'))
+      if (jobs) {
+        tag(jobs, 'bh-jobs')
+        const empty = /No scheduled jobs/.test(jobs.textContent || '')
+        if (empty !== jobs.classList.contains('bh-jobs-empty')) jobs.classList.toggle('bh-jobs-empty', empty)
+      }
+      label(panel, 'bh-label-computer', 'Computer')
+      label(panel, 'bh-label-routines', 'Routines', () => add?.click())
+    }
+
     const sync = () => {
       writeStyle()
       const { name } = prefs.get()
@@ -343,6 +433,7 @@ export default {
         if (collapsed !== railBox.classList.contains('bh-hidden')) railBox.classList.toggle('bh-hidden', collapsed)
         if (collapsed === railBox.classList.contains('bh-info')) railBox.classList.toggle('bh-info', !collapsed)
         infoBox = railBox
+        if (!collapsed) tagInfo(railBox)
       } else infoBox = null
 
       const pane = roster?.parentElement
@@ -455,7 +546,9 @@ export default {
       observer.disconnect()
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
-      for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-active', 'bh-empty', 'bh-search-row']) {
+      document.querySelectorAll('.bh-label, .bh-typing').forEach(el => el.remove())
+      for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
+        'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.style.removeProperty('--bh-bot')
