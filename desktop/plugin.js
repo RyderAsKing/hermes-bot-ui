@@ -106,6 +106,8 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 [aria-label='App controls'] [aria-label='Open settings'] { display: none !important; }
 .bh-hidden { display: none !important; }
 .bh-side, .bh-main, .bh-main [data-slot='composer-bounds'] { background: var(--bh-bg) !important; }
+/* The last message sits a short step above the composer, not a screen-edge's worth. */
+.bh-main [data-slot='aui_thread-viewport'] { --thread-last-message-clearance: calc(var(--composer-measured-height) - 8px) !important; }
 .bh-side { border-right: 1px solid var(--bh-line); }
 /* Both zones lose their tab strips, unless something else opened there
    (a terminal, a second chat): then the strip is the way back. */
@@ -373,7 +375,8 @@ html.bh-busy #${PILL_ID} :is(svg, img) { animation: bh-work 1.1s ease-in-out inf
 html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { animation: bh-wiggle 0.6s var(--bh-expo); }
 
 /* The newest message eases in. */
-.bh-main [data-slot='aui_thread-content'] > [data-slot='aui_message-group']:nth-last-child(1 of [data-slot='aui_message-group']) { animation: bh-rise 0.26s var(--bh-expo); }
+.bh-main [data-slot='aui_message-group'].bh-enter { animation: bh-rise 0.26s var(--bh-expo); }
+.bh-typing-row.bh-settled { animation: none; }
 
 /* Questions the bot asks (clarify). Answered sets read as a short list inside
    the reply; an open form is one card with its buttons inside. */
@@ -562,6 +565,28 @@ html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { an
   transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease);
 }
 .bh-main [data-slot='composer-status-stack'] .status-dismiss-button:hover { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+/* Editing a sent message: the bubble becomes a small composer in place. */
+.bh-main form[data-slot='aui_edit-composer-root'] .composer-human-message-container { background: transparent !important; border-radius: 20px !important; }
+.bh-main form[data-slot='aui_edit-composer-root'] .composer-human-message {
+  background: var(--bh-raised) !important; border: 1px solid #4b4b47 !important; border-radius: 20px !important;
+  padding: 8px 8px 8px 14px !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.bh-main form[data-slot='aui_edit-composer-root'] [data-slot='composer-rich-input'] {
+  font-size: 15px !important; line-height: 22px !important; padding: 5px 44px 5px 0 !important; color: var(--bh-text) !important; caret-color: var(--bh-text);
+}
+.bh-main form[data-slot='aui_edit-composer-root'] [data-slot='composer-rich-input'] :is(a, .ref) { color: var(--bh-text) !important; }
+.bh-main form[data-slot='aui_edit-composer-root'] button[aria-label='Send edited message'] {
+  right: 8px !important; bottom: 8px !important; width: 32px !important; height: 32px !important; border-radius: 9999px !important;
+  background: var(--bh-bot) !important; color: #1e1d1d !important; transition: transform 120ms var(--bh-ease), opacity 120ms var(--bh-ease);
+}
+.bh-main form[data-slot='aui_edit-composer-root'] button[aria-label='Send edited message'] i { font-size: 16px !important; color: inherit !important; }
+.bh-main form[data-slot='aui_edit-composer-root'] button[aria-label='Send edited message']:active { transform: scale(0.92); }
+
+/* "Response stopped" under a reply that was cut off: a quiet caption. */
+.bh-main [data-slot='aui_assistant-message-stopped'],
+.bh-main [data-slot='aui_assistant-message-continuing'] { gap: 6px !important; padding-top: 4px !important; font-size: 0.8125rem !important; line-height: 18px; color: var(--bh-faint) !important; }
+.bh-main [data-slot='aui_assistant-message-stopped'] > .codicon { display: none !important; }
+
 /* "Waiting on teammates": messages this bot sent to other bots that have not
    landed yet. It sits inside the composer, above the input. */
 .bh-main [data-slot='teammate-waits'] {
@@ -697,7 +722,8 @@ export default {
     // bot's face while it works, dots while it thinks, and what it is doing in
     // plain words. Each phrase stays up long enough to be read.
     const HOLD = 1400
-    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0, typingBot = null, switchedAt = 0
+    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0, doneSeq = 0, typingBot = null, switchedAt = 0, spokenLen = 0, spokeAt = 0, sentAt = 0
+    const seenTurns = new Set()
     const later = ms => { if (!timer) timer = ctx.setTimeout(() => { timer = 0; schedule() }, ms) }
     const setBusy = on => {
       if (on === root.classList.contains('bh-busy')) return
@@ -717,7 +743,7 @@ export default {
       if (bot !== typingBot) {
         typingBot = bot; switchedAt = now
         root.classList.remove('bh-busy', 'bh-done')
-        busySince = 0; idleSince = 0; shown = ''
+        busySince = 0; idleSince = 0; shown = ''; spokenLen = 0
         if (tRow) { tRow.remove(); tRow = null }
       }
       const content = main.querySelector("[data-slot='aui_thread-content']")
@@ -733,12 +759,28 @@ export default {
       if (!content || !busySince || (idleSince && now - idleSince > 700)) {
         if (busySince && !asking && tRow) setBusy(false)
         else root.classList.remove('bh-busy')
-        busySince = 0; idleSince = 0; shown = ''
+        busySince = 0; idleSince = 0; shown = ''; spokenLen = 0
         if (tRow) { tRow.remove(); tRow = null }
         return
       }
       if (idleSince) later(750)
       setBusy(true)
+
+      const groups = content.querySelectorAll(":scope > [data-slot='aui_message-group']")
+      const last = groups[groups.length - 1]
+      const turns = content.querySelectorAll("[data-slot='aui_assistant-message-content']")
+      const lastTurn = turns[turns.length - 1]
+      // Words arriving are their own sign of life: the row steps aside while
+      // the reply streams in, and comes back if it stalls.
+      const said = lastTurn && last?.contains(lastTurn) && !lastTurn.classList.contains('bh-empty') ? lastTurn.textContent.length : 0
+      if (said !== spokenLen) { spokenLen = said; if (said) spokeAt = now }
+      const speaking = said > 0 && !live && now - spokeAt < 1200
+      if (speaking) later(1250)
+      // Winding down (Hermes rebuilds the turn as it settles): never bring the row back.
+      if (speaking || (idleSince && !(tRow && tRow.previousElementSibling === last))) {
+        if (tRow) { tRow.remove(); tRow = null }
+        return
+      }
 
       if (!tRow) {
         tRow = document.createElement('div')
@@ -746,14 +788,12 @@ export default {
         tRow.innerHTML = '<div class="bh-typing"><span class="bh-anim"><span class="bh-face"></span><span class="bh-dots"><i></i><i></i><i></i></span></span><span class="bh-status"><span class="bh-status-text">Working</span></span></div>'
         const face = faceOf(document.querySelector("[data-slot='bots-roster'] .bh-active"))?.cloneNode(true)
         if (face) tRow.querySelector('.bh-face').appendChild(face)
+        tRow.addEventListener('animationend', e => { if (e.target === tRow) tRow?.classList.add('bh-settled') })
         shown = 'Working'; shownAt = now
       }
-      const groups = content.querySelectorAll(":scope > [data-slot='aui_message-group']")
-      const last = groups[groups.length - 1]
       if (last && tRow.previousElementSibling !== last) last.after(tRow)
       else if (!last && tRow.parentElement !== content) content.appendChild(tRow)
 
-      const turns = content.querySelectorAll("[data-slot='aui_assistant-message-content']")
       const want = friendly(turns.length ? currentStep(turns[turns.length - 1]) : '') || 'Thinking'
       if (want === shown) return
       const wait = HOLD - (now - shownAt)
@@ -812,6 +852,27 @@ export default {
       if (over !== input.classList.contains('bh-overflow')) input.classList.toggle('bh-overflow', over)
     }
     const onInput = e => { if (e.target?.closest?.("[data-slot='composer-rich-input']")) schedule() }
+    // A message you send eases in once. Hermes rebuilds a turn when it settles;
+    // the rebuilt copy must not replay the entrance.
+    const onSend = e => {
+      const t = e.target
+      const viaKey = e.type === 'keydown' && e.key === 'Enter' && !e.shiftKey && t?.closest?.("form[data-slot='composer-root'] [data-slot='composer-rich-input']")
+      const viaButton = e.type === 'click' && t?.closest?.("form[data-slot='composer-root'] button[type='submit']")
+      if (viaKey || viaButton) sentAt = performance.now()
+    }
+    document.addEventListener('keydown', onSend, true)
+    document.addEventListener('click', onSend, true)
+    ctx.onDispose(() => { document.removeEventListener('keydown', onSend, true); document.removeEventListener('click', onSend, true) })
+    const enter = main => {
+      const groups = main.querySelectorAll("[data-slot='aui_thread-content'] > [data-slot='aui_message-group']")
+      const last = groups[groups.length - 1]
+      if (!last || last.dataset.bhSeen) return
+      last.dataset.bhSeen = '1'
+      const key = typingBot + '|' + text(last.querySelector("[data-slot='aui_user-message-root']")).slice(0, 200)
+      if (seenTurns.has(key)) return
+      seenTurns.add(key)
+      if (performance.now() - sentAt < 2000) last.classList.add('bh-enter')
+    }
     document.addEventListener('input', onInput, true)
     ctx.onDispose(() => document.removeEventListener('input', onInput, true))
 
@@ -1106,6 +1167,7 @@ export default {
           if (form !== c.classList.contains('bh-widget')) c.classList.toggle('bh-widget', form)
         }
         typing(main)
+        enter(main)
         clampLong(main)
         shapeComposer(main)
         const vp = main.querySelector("[data-slot='aui_thread-viewport']")
@@ -1146,7 +1208,7 @@ export default {
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
         'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered',
-        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow', 'bh-ran', 'bh-tabs']) {
+        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow', 'bh-ran', 'bh-tabs', 'bh-enter']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.classList.remove('bh-flipped', 'bh-busy', 'bh-done')
