@@ -107,9 +107,11 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-hidden { display: none !important; }
 .bh-side, .bh-main, .bh-main [data-slot='composer-bounds'] { background: var(--bh-bg) !important; }
 .bh-side { border-right: 1px solid var(--bh-line); }
-/* Both zones lose their tab strips. */
-.bh-side > [data-panel-header] { display: none !important; }
-.bh-main > [data-panel-header] { display: none !important; }
+/* Both zones lose their tab strips, unless something else opened there
+   (a terminal, a second chat): then the strip is the way back. */
+.bh-side:not(.bh-tabs) > [data-panel-header] { display: none !important; }
+.bh-main:not(.bh-tabs) > [data-panel-header] { display: none !important; }
+.bh-tabs > .bh-drag { display: none; }
 
 /* ---------- sidebar ---------- */
 .bh-pane { position: relative; background: var(--bh-bg); padding-top: 52px; }
@@ -526,6 +528,43 @@ html.bh-done .bh-head svg, html.bh-done #${PILL_ID} svg { animation: bh-wiggle 0
 .bh-main form[data-slot='composer-root'] button[type='submit']:active { transform: scale(0.92); }
 .bh-main form[data-slot='composer-root'] button { transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease), opacity 120ms var(--bh-ease), transform 120ms var(--bh-ease) !important; }
 .bh-main [data-slot='composer-rich-input'] { font-size: 15px !important; line-height: 24px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+/* The tray above the composer (queued messages, to-dos, background tasks) is
+   its own card with a gap, in the same materials as the composer. */
+.bh-main [data-slot='composer-status-stack'] { padding-bottom: 8px; }
+.bh-main [data-slot='composer-status-stack'] > div {
+  margin: 0 5px !important; padding: 6px !important; border: 1px solid var(--bh-line) !important;
+  border-radius: 20px !important; background: var(--bh-raised) !important;
+}
+.bh-main [data-slot='composer-status-stack'] [data-slot='status-stack-section'] + [data-slot='status-stack-section'] { border-top: 1px solid var(--bh-rim); margin-top: 4px; padding-top: 4px; }
+.bh-main [data-slot='composer-status-stack'] .status-section-header { padding: 0 !important; }
+.bh-main [data-slot='composer-status-stack'] .status-section-trigger {
+  min-height: 32px; padding: 0 10px !important; gap: 8px !important; border-radius: 12px;
+  font-size: 0.8125rem !important; color: var(--bh-muted) !important;
+  transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease) !important;
+}
+.bh-main [data-slot='composer-status-stack'] .status-section-trigger:hover { background: var(--bh-hover); color: var(--bh-text) !important; }
+.bh-main [data-slot='composer-status-stack'] .status-section-icon { display: none !important; }
+.bh-main [data-slot='composer-status-stack'] .status-section-trigger > .codicon { font-size: 12px !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row {
+  grid-template-columns: 16px minmax(0, 1fr) auto 24px !important; column-gap: 8px !important; align-items: center !important;
+  min-height: 36px; padding: 0 6px 0 10px !important; border-radius: 12px !important; background: transparent;
+  transition: background-color 120ms var(--bh-ease);
+}
+.bh-main [data-slot='composer-status-stack'] .status-row:hover { background: var(--bh-hover) !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row-icon { grid-column: 1 !important; height: auto !important; color: var(--bh-muted); }
+.bh-main [data-slot='composer-status-stack'] .status-row-content { grid-column: 2 !important; align-items: center !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row-actions { grid-column: 3 !important; align-self: center !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row-actions > button { margin-top: 0 !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row-dismiss { grid-column: 4 !important; height: auto !important; }
+.bh-main [data-slot='composer-status-stack'] .status-row-content > span:first-child { font-size: 0.8125rem !important; line-height: 20px !important; }
+.bh-main [data-slot='composer-status-stack'] .status-dismiss-button {
+  width: 24px !important; height: 24px !important; border-radius: 9999px !important; color: var(--bh-muted) !important;
+  transition: background-color 120ms var(--bh-ease), color 120ms var(--bh-ease);
+}
+.bh-main [data-slot='composer-status-stack'] .status-dismiss-button:hover { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+/* The grip only matters for bringing a hidden tray back. */
+.bh-main [data-slot='composer-dock']:has(.status-drawer:not([data-collapsed])) [data-slot='status-drawer-toggle'] { display: none !important; }
+
 .bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; color: var(--bh-faint) !important; }
 
 /* Honour the system's reduce-motion setting. */
@@ -914,6 +953,13 @@ export default {
       for (const el of document.querySelectorAll('.bh-grow')) if (!grow.has(el)) el.classList.remove('bh-grow')
       for (const el of grow) tag(el, 'bh-grow')
 
+      // Tab strips come back while a zone holds more than its own pane.
+      const tabsIn = zone => [...(zone?.querySelector(':scope > [data-panel-header]')?.querySelectorAll("[data-slot='pane-tab']") || [])]
+      const sideTabs = tabsIn(side).some(t => !['sessions', BOTS_PANE].includes(t.getAttribute('data-pane-tab-id')))
+      if (side && sideTabs !== side.classList.contains('bh-tabs')) side.classList.toggle('bh-tabs', sideTabs)
+      const mainTabs = tabsIn(main).length > 1
+      if (main && mainTabs !== main.classList.contains('bh-tabs')) main.classList.toggle('bh-tabs', mainTabs)
+
       // Window drag strips (Desktop), first in each pane so its buttons win.
       for (const zone of [side, main, infoBox?.querySelector('[data-tree-group]')]) {
         if (!zone) continue
@@ -1043,7 +1089,7 @@ export default {
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
         'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered',
-        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow', 'bh-ran']) {
+        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow', 'bh-ran', 'bh-tabs']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.classList.remove('bh-flipped', 'bh-busy', 'bh-done')
