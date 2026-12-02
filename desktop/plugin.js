@@ -201,6 +201,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-flipped .bh-info { border-left: 0; border-right: 1px solid var(--bh-line); }
 .bh-info { flex: 0 1 320px !important; min-width: 280px !important; }
 .bh-aside-off { display: none !important; }
+.bh-grow { flex-grow: 1 !important; }
 .bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
 .bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
 /* The panel's minimize control reads as a round close button. */
@@ -820,16 +821,28 @@ export default {
         if (flipped !== root.classList.contains('bh-flipped')) root.classList.toggle('bh-flipped', flipped)
       }
 
-      // The bot panel is the one thing on the right: Files, terminal and other
-      // side zones step aside while it is open and come back when it closes.
+      // The bot panel is the one thing on the right: Files, terminal and any
+      // other pane group step aside while it is open and come back when it
+      // closes, and the chat takes the room they leave.
       const infoOpen = !!infoBox?.classList.contains('bh-info')
-      for (const z of document.querySelectorAll('[data-tree-group]')) {
-        const box = z.parentElement
-        if (!box || z === side || z === main || box === infoBox || box.contains(infoBox) || (main && box.contains(main)) || (side && box.contains(side))) continue
-        // Only real zone boxes (sized by flex); never a wrapper holding the composer.
-        if (!/flex:/.test(box.getAttribute('style') || '') || box.querySelector("[data-slot='composer-root']")) continue
-        if (infoOpen !== box.classList.contains('bh-aside-off')) box.classList.toggle('bh-aside-off', infoOpen)
+      const keep = [side, main, infoBox].filter(Boolean)
+      const off = new Set(), grow = new Set()
+      if (infoOpen && main) {
+        for (const z of document.querySelectorAll('[data-tree-group]')) {
+          if (keep.some(k => k === z || k.contains(z) || z.contains(k))) continue
+          // The whole branch this group sits in, up to the box shared with the chat, panel or sidebar.
+          let box = z
+          while (box.parentElement && !keep.some(k => box.parentElement.contains(k))) box = box.parentElement
+          if (!box.querySelector("[data-slot='composer-root']")) off.add(box)
+        }
+        for (let el = main.parentElement; el && !(side && el.contains(side)); el = el.parentElement) {
+          if (/flex:/.test(el.getAttribute('style') || '')) grow.add(el)
+        }
       }
+      for (const el of document.querySelectorAll('.bh-aside-off')) if (!off.has(el)) el.classList.remove('bh-aside-off')
+      for (const el of off) tag(el, 'bh-aside-off')
+      for (const el of document.querySelectorAll('.bh-grow')) if (!grow.has(el)) el.classList.remove('bh-grow')
+      for (const el of grow) tag(el, 'bh-grow')
 
       const pane = roster?.parentElement
       if (pane) {
@@ -945,7 +958,7 @@ export default {
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
         'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered',
-        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled']) {
+        'bh-long', 'bh-open', 'bh-multi', 'bh-overflow', 'bh-scrolled', 'bh-grow']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
       root.classList.remove('bh-flipped', 'bh-busy', 'bh-done')
