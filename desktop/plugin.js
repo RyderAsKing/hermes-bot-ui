@@ -94,7 +94,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 /* ---------- sidebar ---------- */
 .bh-pane { position: relative; background: var(--bh-bg); padding-top: 52px; }
 /* Stock header row: only its "+" stays, as a round button top-right. */
-.bh-pane > div:first-child { position: absolute; top: 8px; right: 12px; z-index: 3; padding: 0 !important; }
+.bh-pane > div:first-child { position: absolute; top: 8px; right: calc(12px + var(--panel-titlebar-right, 0px)); z-index: 3; padding: 0 !important; }
 .bh-pane > div:first-child > span,
 .bh-pane > div:first-child button:not([aria-label='New bot or group chat']) { display: none !important; }
 .bh-pane > div:first-child button[aria-label='New bot or group chat'],
@@ -104,7 +104,7 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
   display: grid; place-items: center; border: 0; cursor: pointer; font-size: 15px;
 }
 .bh-pane > div:first-child button[aria-label='New bot or group chat']:hover, #${SEARCH_ID}:hover { background: #303030 !important; }
-#${SEARCH_ID} { position: absolute; top: 8px; right: 54px; z-index: 3; }
+#${SEARCH_ID} { position: absolute; top: 8px; right: calc(54px + var(--panel-titlebar-right, 0px)); z-index: 3; }
 /* Stock search row shows only when opened from the round button. */
 .bh-pane > .bh-search-row { display: none !important; }
 .bh-pane.bh-search-open > .bh-search-row { display: flex !important; padding: 0 14px 8px !important; }
@@ -172,12 +172,16 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 /* Bot info panel (the Routines pane, opened from the name pill). */
 .bh-info, .bh-info [data-tree-group] { background: var(--bh-bg) !important; }
 .bh-info { border-left: 1px solid #1f1f1f; }
-.bh-info { flex: 0 0 clamp(280px, 20vw, 340px) !important; }
+/* Sidebar on the right (Swap sidebar sides): borders follow. */
+.bh-flipped .bh-side { border-right: 0; border-left: 1px solid #1f1f1f; }
+.bh-flipped .bh-info { border-left: 0; border-right: 1px solid #1f1f1f; }
+.bh-info { flex: 0 1 clamp(280px, 20vw, 340px) !important; min-width: 260px !important; }
+.bh-aside-off { display: none !important; }
 .bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
 .bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
 /* The panel's minimize control reads as a round close button. */
 .bh-info button[aria-label='Minimize'] {
-  position: absolute; top: 12px; right: 12px; z-index: 5; width: 34px !important; height: 34px !important;
+  position: absolute; top: 12px; right: calc(12px + var(--panel-titlebar-right, 0px)); z-index: 5; width: 34px !important; height: 34px !important;
   border-radius: 9999px !important; background: var(--bh-raised-2) !important; color: var(--bh-text) !important;
 }
 .bh-info button[aria-label='Minimize']:hover { background: #303030 !important; }
@@ -248,22 +252,69 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 }
 .bh-main [data-slot='aui_user-message-root']::before,
 .bh-main [data-slot='aui_user-message-root']::after { display: none !important; }
-.bh-main [data-slot='aui_user-message-root'] .sticky-human-clamp { -webkit-line-clamp: unset !important; max-height: none !important; }
+.bh-main [data-slot='aui_user-message-root'] .sticky-human-clamp { -webkit-line-clamp: unset !important; max-height: none !important; -webkit-mask-image: none !important; mask-image: none !important; overflow: visible !important; }
 .bh-main [data-slot='aui_thread-viewport'] {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 72px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 72px);
 }
 
-/* Typing: three dots and what the bot is doing, instead of a timer. */
-.bh-main [data-slot='aui_response-loading'] > :not(.bh-typing),
-.bh-main [data-slot='aui_turn-activity'] > :not(.bh-typing) { display: none !important; }
-.bh-typing { display: inline-flex; align-items: center; gap: 10px; color: var(--bh-muted); font-size: 0.875rem; }
+/* Typing: Hermes's timers are replaced by one steady bubble under the chat. */
+.bh-main [data-slot='aui_response-loading'],
+.bh-main [data-slot='aui_turn-activity'] { display: none !important; }
+.bh-typing-row { padding: 4px 0 8px; animation: bh-rise 0.24s ease-out; }
+.bh-typing {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 14px;
+  background: var(--bh-raised); border: 1px solid var(--bh-line); border-radius: 20px;
+  color: var(--bh-muted); font-size: 0.875rem;
+}
+.bh-anim { display: grid; place-items: center; width: 30px; height: 22px; }
+.bh-anim > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.25s ease; }
+.bh-face svg { width: 22px; height: 22px; display: block; }
+.bh-face { animation: bh-bob 0.9s ease-in-out infinite; }
+.bh-typing:not(.bh-intro) .bh-face { opacity: 0; transform: scale(0.6); }
+.bh-typing.bh-intro .bh-dots { opacity: 0; transform: scale(0.6); }
 .bh-dots { display: inline-flex; gap: 4px; }
-.bh-dots i { width: 7px; height: 7px; border-radius: 9999px; background: #9a9a9a; animation: bh-dot 1.2s infinite ease-in-out; }
+.bh-dots i { width: 6px; height: 6px; border-radius: 9999px; background: #9a9a9a; animation: bh-dot 1.2s infinite ease-in-out; }
 .bh-dots i:nth-child(2) { animation-delay: 0.15s; }
 .bh-dots i:nth-child(3) { animation-delay: 0.3s; }
+.bh-status {
+  display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+  transition: max-width 0.35s ease, opacity 0.25s ease, margin 0.35s ease;
+}
+.bh-typing.bh-has-status .bh-status { max-width: 320px; opacity: 1; margin-left: 8px; }
+.bh-status-text { display: inline-block; transition: opacity 0.18s ease, transform 0.18s ease; }
+.bh-status-text.bh-out { opacity: 0; transform: translateY(3px); }
 @keyframes bh-dot { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-.bh-status:empty { display: none; }
+@keyframes bh-bob { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-2px) rotate(-6deg); } 75% { transform: translateY(-1px) rotate(6deg); } }
+@keyframes bh-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bh-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes bh-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+
+/* The newest message eases in. */
+.bh-main [data-slot='aui_thread-content'] > [data-slot='aui_message-group']:nth-last-child(1 of [data-slot='aui_message-group']) { animation: bh-rise 0.24s ease-out; }
+
+/* Questions the bot asks (clarify). Answered sets read as a short list inside
+   the reply; an open form is its own card instead of a card in a bubble. */
+.bh-main [data-clarify-settled] { background: none !important; padding: 0 !important; border-radius: 0 !important; gap: 10px !important; margin: 2px 0 10px !important; }
+.bh-main [data-clarify-settled] svg { display: none !important; }
+.bh-main [data-clarify-settled] .font-medium { font-weight: 500 !important; color: var(--bh-muted); font-size: 0.8125rem; }
+.bh-main [data-clarify-settled] [data-clarify-answer] { color: var(--bh-text) !important; font-style: normal !important; }
+.bh-main [data-clarify-settled].bh-unanswered { display: none !important; }
+.bh-main [data-slot='aui_assistant-message-content'].bh-widget { background: none !important; border: 0 !important; padding: 0 !important; max-width: min(36rem, 92%) !important; width: 100% !important; }
+.bh-main [data-slot='clarify-inline']:not([data-clarify-settled]) {
+  border-radius: 18px !important; background: var(--bh-raised) !important; border: 1px solid var(--bh-line); padding: 16px !important;
+}
+.bh-main [data-slot='clarify-inline']:not([data-clarify-settled]) [class*='rounded'] { border-radius: 10px !important; }
+.bh-main [data-slot='clarify-inline'] [class*='rounded-full'] { border-radius: 9999px !important; }
+
+/* Motion for controls. */
+[data-slot='bots-roster'] [data-roster-key], #${PILL_ID}, #${FOOTER_ID} button, #${SEARCH_ID},
+.bh-pane > div:first-child button, .bh-label button, .bh-info button[aria-label='Minimize'] {
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease !important;
+}
+#${PILL_ID}:active, #${FOOTER_ID} button:active, #${SEARCH_ID}:active, .bh-pane > div:first-child button:active { transform: translateX(var(--bh-tx, 0)) scale(0.96); }
+#${PILL_ID}:active { transform: translateX(-50%) scale(0.97); }
+.bh-panel { animation: bh-in 0.22s ease-out; }
 
 /* Bot replies: grey bubbles, left. */
 .bh-main [data-slot='aui_assistant-message-content'] {
@@ -310,10 +361,18 @@ kbd, [data-slot='kbd'] { border-radius: 6px !important; }
 .bh-main form[data-slot='composer-root'] button[aria-label^='Model'],
 .bh-main form[data-slot='composer-root'] button[aria-label^='Effort'],
 .bh-main form[data-slot='composer-root'] button[aria-label='Voice chat engine'] { display: none !important; }
-.bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation'] {
+.bh-main form[data-slot='composer-root'] { --composer-control-primary-size: 34px; }
+.bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation'],
+.bh-main form[data-slot='composer-root'] button[type='submit'] {
+  width: 34px !important; height: 34px !important; min-width: 34px; flex: none;
   background: var(--bh-bot) !important; color: #fff !important; border-radius: 9999px !important;
-  width: 32px !important; height: 32px !important;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+  animation: bh-pop 0.18s ease-out;
 }
+.bh-main form[data-slot='composer-root'] button[type='submit']:disabled { opacity: 0.4 !important; }
+.bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation']:active,
+.bh-main form[data-slot='composer-root'] button[type='submit']:active { transform: scale(0.92); }
+.bh-main form[data-slot='composer-root'] button { transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease !important; }
 .bh-main [data-slot='composer-rich-input'] { font-size: 0.9375rem !important; }
 .bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; }
 `
@@ -347,8 +406,8 @@ function buildFooter(name) {
 
 const text = el => (el?.textContent || '').trim()
 
-const VISIBLE = "p, li, pre, table, img, video, audio, h1, h2, h3, h4, blockquote, [data-slot='aui_response-loading'], [data-slot='aui_turn-activity'], [data-slot='aui_embedded-images']"
-const HIDDEN = "[data-slot='tool-block'], [data-slot='aui_thinking-disclosure']"
+const VISIBLE = "p, li, pre, table, img, video, audio, h1, h2, h3, h4, blockquote, [data-slot='aui_embedded-images'], [data-slot='clarify-inline']"
+const HIDDEN = "[data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], .bh-unanswered"
 
 /** The step a working bot is on, from its newest tool row ("Running df -h"). */
 function currentStep(content) {
@@ -359,6 +418,25 @@ function currentStep(content) {
   if (!step && content.querySelector("[data-slot='aui_thinking-disclosure']")) step = 'Thinking'
   step = step.replace(/\s+\+\s*\d+\s+\w+$/, '')
   return step.length > 48 ? step.slice(0, 47) + '…' : step
+}
+
+/** A raw tool row ("Running pdftotext a.pdf") as something a person would say. */
+function friendly(step) {
+  const s = (step || '').toLowerCase()
+  if (!s) return ''
+  if (s === 'thinking') return 'Thinking'
+  if (/\.pdf\b|\bpdf\b/.test(s)) return 'Working on the PDF'
+  if (/\.(png|jpe?g|gif|webp)\b|image|screenshot|vision/.test(s)) return 'Looking at the image'
+  if (/^search|web.?search|google|duckduckgo/.test(s)) return 'Searching the web'
+  if (/^(fetch|open|brows|visit|navigat|extract)|https?:\/\//.test(s)) return 'Getting more information'
+  if (/^(read|list|grep|find|cat)\b/.test(s)) return 'Looking through files'
+  if (/^(writ|edit|patch|creat|sav)/.test(s)) return 'Writing it up'
+  if (/delegat|subagent|agent/.test(s)) return 'Getting help'
+  if (/memory|remember|recall/.test(s)) return 'Checking my notes'
+  if (/skill/.test(s)) return 'Looking up how to do this'
+  if (/cron|schedul/.test(s)) return 'Setting up a routine'
+  if (/mail|email|send/.test(s)) return 'Sending it'
+  return 'Working on it'
 }
 
 export default {
@@ -394,6 +472,59 @@ export default {
         host.undismissPane?.(ROUTINES_PANE)
         host.revealPane?.(ROUTINES_PANE)
       }
+    }
+
+    // ---------- typing indicator ----------
+    // Hermes swaps several timers in and out during a turn, which flickers.
+    // One bubble stays up from the first moment of work to the last, starts as
+    // the bot's face, turns into dots, and shows what it is doing in plain words.
+    const HOLD = 1400
+    let tRow = null, busySince = 0, idleSince = 0, shown = '', shownAt = 0, timer = 0
+    const later = ms => { if (!timer) timer = ctx.setTimeout(() => { timer = 0; schedule() }, ms) }
+    const typing = main => {
+      const content = main.querySelector("[data-slot='aui_thread-content']")
+      const live = main.querySelector("[data-slot='aui_response-loading'], [data-slot='aui_turn-activity']")
+      const stop = main.querySelector("form[data-slot='composer-root'] button[aria-label='Stop'], form[data-slot='composer-root'] button[aria-label^='Stop ']")
+      const now = performance.now()
+      // A question waiting on you is not the bot working.
+      const asking = !!main.querySelector("[data-slot='clarify-inline']:not([data-clarify-settled])")
+      if ((live || stop) && !asking) { idleSince = 0; if (!busySince) busySince = now }
+      else if (busySince && !idleSince) idleSince = now
+      if (asking) idleSince = idleSince || now - 701
+      if (!content || !busySince || (idleSince && now - idleSince > 700)) {
+        busySince = 0; idleSince = 0; shown = ''
+        if (tRow) { tRow.remove(); tRow = null }
+        return
+      }
+      if (idleSince) later(750)
+
+      if (!tRow) {
+        tRow = document.createElement('div')
+        tRow.className = 'bh-typing-row'
+        tRow.innerHTML = '<div class="bh-typing bh-intro"><span class="bh-anim"><span class="bh-face"></span><span class="bh-dots"><i></i><i></i><i></i></span></span><span class="bh-status"><span class="bh-status-text"></span></span></div>'
+        const face = document.querySelector("[data-slot='bots-roster'] .bh-active svg")?.cloneNode(true)
+        if (face) tRow.querySelector('.bh-face').appendChild(face)
+      }
+      const groups = content.querySelectorAll(":scope > [data-slot='aui_message-group']")
+      const last = groups[groups.length - 1]
+      if (last && tRow.previousElementSibling !== last) last.after(tRow)
+      else if (!last && tRow.parentElement !== content) content.appendChild(tRow)
+
+      const bubble = tRow.firstElementChild
+      const intro = now - busySince < 900
+      if (intro !== bubble.classList.contains('bh-intro')) bubble.classList.toggle('bh-intro', intro)
+      if (intro) { later(920 - (now - busySince)); return }
+
+      const turns = content.querySelectorAll("[data-slot='aui_assistant-message-content']")
+      const want = friendly(turns.length ? currentStep(turns[turns.length - 1]) : '') || 'Thinking'
+      if (want === shown) return
+      const wait = HOLD - (now - shownAt)
+      if (shown && wait > 0) { later(wait + 20); return }
+      const textEl = tRow.querySelector('.bh-status-text')
+      const swap = () => { textEl.textContent = want; textEl.classList.remove('bh-out') }
+      if (shown) { textEl.classList.add('bh-out'); ctx.setTimeout(swap, 180) } else swap()
+      shown = want; shownAt = now
+      bubble.classList.add('bh-has-status')
     }
 
     const tag = (el, cls) => { if (el && !el.classList.contains(cls)) el.classList.add(cls) }
@@ -489,6 +620,22 @@ export default {
         if (!collapsed) tagInfo(railBox)
       } else infoBox = null
 
+      if (side && main) {
+        const flipped = side.getBoundingClientRect().left > main.getBoundingClientRect().left
+        if (flipped !== root.classList.contains('bh-flipped')) root.classList.toggle('bh-flipped', flipped)
+      }
+
+      // The bot panel is the one thing on the right: Files, terminal and other
+      // side zones step aside while it is open and come back when it closes.
+      const infoOpen = !!infoBox?.classList.contains('bh-info')
+      for (const z of document.querySelectorAll('[data-tree-group]')) {
+        const box = z.parentElement
+        if (!box || z === side || z === main || box === infoBox || box.contains(infoBox) || (main && box.contains(main)) || (side && box.contains(side))) continue
+        // Only real zone boxes (sized by flex); never a wrapper holding the composer.
+        if (!/flex:/.test(box.getAttribute('style') || '') || box.querySelector("[data-slot='composer-root']")) continue
+        if (infoOpen !== box.classList.contains('bh-aside-off')) box.classList.toggle('bh-aside-off', infoOpen)
+      }
+
       const pane = roster?.parentElement
       if (pane) {
         if (!pane.classList.contains('bh-pane')) pane.classList.add('bh-pane')
@@ -554,21 +701,17 @@ export default {
           const shown = [...c.querySelectorAll(VISIBLE)].some(el => !el.closest(HIDDEN))
           if (shown === c.classList.contains('bh-empty')) c.classList.toggle('bh-empty', !shown)
 
-          // While the bot works: dots plus its current step.
-          const busy = c.querySelector("[data-slot='aui_response-loading'], [data-slot='aui_turn-activity']")
-          if (busy) {
-            let typing = busy.querySelector(':scope > .bh-typing')
-            if (!typing) {
-              typing = document.createElement('span')
-              typing.className = 'bh-typing'
-              typing.innerHTML = '<span class="bh-dots"><i></i><i></i><i></i></span><span class="bh-status"></span>'
-              busy.appendChild(typing)
-            }
-            const status = currentStep(c)
-            const label = typing.querySelector('.bh-status')
-            if (label.textContent !== status) label.textContent = status
+          // Questions: a set nobody answered is noise; an open form is its own card.
+          const settled = c.querySelectorAll('[data-clarify-settled]')
+          for (const q of settled) {
+            const answers = q.querySelectorAll('[data-clarify-answer]')
+            const none = answers.length > 0 && [...answers].every(a => a.classList.contains('italic'))
+            if (none !== q.classList.contains('bh-unanswered')) q.classList.toggle('bh-unanswered', none)
           }
+          const form = !!c.querySelector("[data-slot='clarify-inline']:not([data-clarify-settled])")
+          if (form !== c.classList.contains('bh-widget')) c.classList.toggle('bh-widget', form)
         }
+        typing(main)
       }
     }
 
@@ -599,12 +742,13 @@ export default {
       observer.disconnect()
       style.remove()
       for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
-      document.querySelectorAll('.bh-label, .bh-typing').forEach(el => el.remove())
+      document.querySelectorAll('.bh-label, .bh-typing-row').forEach(el => el.remove())
       document.querySelectorAll('[data-bh-source]').forEach(el => el.removeAttribute('data-bh-source'))
       for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-info', 'bh-active', 'bh-empty', 'bh-search-row', 'bh-search-open',
-        'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head']) {
+        'bh-panel', 'bh-screen', 'bh-head', 'bh-jobs', 'bh-jobs-empty', 'bh-section', 'bh-section-head', 'bh-aside-off', 'bh-widget', 'bh-unanswered']) {
         document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
       }
+      root.classList.remove('bh-flipped')
       root.style.removeProperty('--bh-bot')
       root.style.removeProperty('--bh-placeholder')
     })
