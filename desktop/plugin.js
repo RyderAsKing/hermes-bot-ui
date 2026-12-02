@@ -516,6 +516,35 @@ html.bh-done .bh-head :is(svg, img), html.bh-done #${PILL_ID} :is(svg, img) { an
 }
 .bh-main form[data-slot='composer-root'] button[aria-label='Voice dictation']:hover { background: var(--bh-hover) !important; color: var(--bh-text) !important; }
 .bh-main form[data-slot='composer-root'] button[aria-label='Voice dictation'] i { font-size: 16px !important; }
+/* While dictating, the mic turns into a stop button like the reply Stop. */
+.bh-main form[data-slot='composer-root'] [data-slot='fan-menu-anchor'] button[aria-pressed='true'] {
+  width: 32px !important; height: 32px !important; border-radius: 9999px !important;
+  background: var(--bh-fill) !important; color: var(--bh-text) !important;
+}
+.bh-main form[data-slot='composer-root'] [data-slot='fan-menu-anchor'] button[aria-pressed='true']:hover { background: #ffffff21 !important; }
+.bh-main [data-slot='fan-menu'] button[aria-pressed='true'] { background: var(--bh-fill) !important; color: var(--bh-text) !important; }
+/* "Dictating 0:02" and "Reading aloud" strips above the input, shaped like
+   the teammates card. */
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] {
+  height: 36px !important; gap: 10px !important; padding: 0 8px !important;
+  border: 0 !important; border-radius: 17px !important; background: var(--bh-hover) !important;
+  box-shadow: none !important; backdrop-filter: none !important;
+  font-size: 13px !important; color: var(--bh-muted) !important;
+}
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] > div:first-child {
+  width: 22px !important; height: 22px !important;
+  background: color-mix(in srgb, var(--bh-bot) 18%, transparent) !important; color: var(--bh-bot) !important;
+}
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] > div:nth-child(2) > span:first-child { color: var(--bh-text) !important; font-weight: 500 !important; }
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] > div:nth-child(2) > span.font-mono {
+  font-family: inherit !important; font-size: 13px !important; font-variant-numeric: tabular-nums; color: var(--bh-faint) !important;
+}
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] > div[aria-hidden='true'] { color: var(--bh-muted) !important; padding-right: 4px; }
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] canvas { color: var(--bh-muted) !important; }
+.bh-main [data-slot='composer-fade'] > div[role='status'][aria-live='polite'] > button {
+  height: 28px !important; padding: 0 12px !important; border-radius: 9999px !important;
+  background: var(--bh-fill) !important; color: var(--bh-text) !important; font-size: 12px !important;
+}
 .bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation'],
 .bh-main form[data-slot='composer-root'] button[type='submit'] {
   width: 32px !important; height: 32px !important; min-width: 32px; flex: none; border-radius: 9999px !important;
