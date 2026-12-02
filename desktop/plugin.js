@@ -1,0 +1,493 @@
+/**
+ * Bot UI: a messenger-style look for Hermes Bot Mode.
+ *
+ * Sidebar: round search and new-bot buttons, the main bot as a featured
+ * card, then one compact row per bot, and your name at the bottom.
+ * Chat: bot replies are grey bubbles on the left, your messages are bubbles
+ * in the open bot's colour on the right. Tool calls, reasoning and changed-file
+ * cards are hidden. The composer is a solid pill that says "Message <bot>".
+ *
+ * It sits on top of the built-in Bots pane, so opening, searching and
+ * creating bots keep working. Static CSS plus a small, throttled DOM pass:
+ * the stylesheet is written once, never on every page change.
+ */
+
+import { host, Input, atom, useValue } from '@hermes/plugin-sdk'
+import { jsx, jsxs } from 'react/jsx-runtime'
+
+const STYLE_ID = 'bot-ui-style'
+const FOOTER_ID = 'bot-ui-footer'
+const PILL_ID = 'bot-ui-pill'
+const SEARCH_ID = 'bot-ui-search'
+const BOTS_PANE = 'hermes-bots:pane'
+const DEFAULTS = { name: 'You', featured: 'local::default' }
+
+const css = featured => `
+:root {
+  --bh-bg: #141414;
+  --bh-raised: #1f1f1f;
+  --bh-raised-2: #262626;
+  --bh-line: #2a2a2a;
+  --bh-text: #ececec;
+  --bh-muted: #8f8f8f;
+  --bh-bot: #10a05b;
+}
+
+/* ---------- shape: soft corners and roomier text everywhere ---------- */
+:root, html.dark { --radius-scalar: 1.4 !important; --radius: 1rem !important; }
+[data-slot='button'], [data-slot='tooltip-trigger'][data-variant],
+[data-slot='dropdown-menu-trigger'][data-variant] { border-radius: 9999px !important; }
+[data-slot='button'][data-size='icon'], [data-slot='button'][data-size^='icon-'] { border-radius: 9999px !important; }
+[data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], textarea, input[type='text'], input[type='search'], input[type='number'] {
+  border-radius: 12px !important;
+}
+[data-slot='dropdown-menu-content'], [data-slot='context-menu-content'], [data-slot='select-content'],
+[data-slot='popover-content'], [data-slot='command'], [role='menu'], [role='listbox'] {
+  border-radius: 16px !important; padding: 6px !important; border-color: #2c2c2c !important;
+  background: #1c1c1c !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+[data-slot='dropdown-menu-item'], [data-slot='context-menu-item'], [data-slot='select-item'], [role='menuitem'], [role='option'] {
+  border-radius: 10px !important; padding: 8px 10px !important; font-size: 0.875rem !important;
+}
+[data-slot='dropdown-menu-separator'], [data-slot='context-menu-separator'] { margin: 4px 6px !important; }
+[data-slot='dialog-content'], [role='dialog'], [role='alertdialog'] {
+  border-radius: 22px !important; border-color: #2c2c2c !important; background: #1a1a1a !important;
+}
+[data-slot='tooltip-content'], [role='tooltip'] { border-radius: 10px !important; font-size: 0.8125rem !important; }
+[data-slot='tabs-list'], [role='tablist'][data-slot] { border-radius: 9999px !important; }
+[data-slot='tabs-trigger'], [role='tab'][data-slot='tabs-trigger'] { border-radius: 9999px !important; }
+[data-slot='sidebar-menu-button'], [data-sidebar='menu-button'], [data-sidebar='menu-sub-button'] {
+  border-radius: 10px !important; font-size: 0.875rem !important; min-height: 32px;
+}
+[data-slot='card'], [data-slot='card-stack'] > * { border-radius: 16px !important; }
+kbd, [data-slot='kbd'] { border-radius: 6px !important; }
+/* Hard-coded tiny corners (2.5-6px) across the app. */
+[class~='rounded-[2px]'], [class~='rounded-[2.5px]'], [class~='rounded-[3px]'], [class~='rounded-[4px]'], [class~='rounded-sm'] { border-radius: 8px !important; }
+[class~='rounded-[5px]'], [class~='rounded-[6px]'], [class~='rounded'] { border-radius: 11px !important; }
+[data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], .desktop-input-chrome {
+  background: #1f1f1f !important; border-color: #2e2e2e !important;
+}
+[data-slot='input'], [data-slot='select-trigger'] { min-height: 34px; padding-inline: 12px !important; font-size: 0.875rem !important; }
+
+/* ---------- shell ---------- */
+[aria-label='App controls'] [aria-label='Layout editor'],
+[aria-label='App controls'] [aria-label='Open settings'] { display: none !important; }
+.bh-hidden { display: none !important; }
+.bh-side, .bh-main, .bh-main [data-slot='composer-bounds'] { background: var(--bh-bg) !important; }
+.bh-side { border-right: 1px solid #1f1f1f; }
+/* Both zones lose their tab strips. */
+.bh-side > [data-panel-header] { display: none !important; }
+.bh-main > [data-panel-header] { display: none !important; }
+
+/* ---------- sidebar ---------- */
+.bh-pane { position: relative; background: var(--bh-bg); padding-top: 52px; }
+/* Stock header row: only its "+" stays, as a round button top-right. */
+.bh-pane > div:first-child { position: absolute; top: 8px; right: 12px; z-index: 3; padding: 0 !important; }
+.bh-pane > div:first-child > span,
+.bh-pane > div:first-child button:not([aria-label='New bot or group chat']) { display: none !important; }
+.bh-pane > div:first-child button[aria-label='New bot or group chat'],
+#${SEARCH_ID} {
+  width: 34px !important; height: 34px !important; border-radius: 9999px !important;
+  background: var(--bh-raised-2) !important; color: var(--bh-text) !important;
+  display: grid; place-items: center; border: 0; cursor: pointer; font-size: 15px;
+}
+.bh-pane > div:first-child button[aria-label='New bot or group chat']:hover, #${SEARCH_ID}:hover { background: #303030 !important; }
+#${SEARCH_ID} { position: absolute; top: 8px; right: 54px; z-index: 3; }
+/* Stock search row shows only when opened from the round button. */
+.bh-pane > .bh-search-row { display: none !important; }
+.bh-pane.bh-search-open > .bh-search-row { display: flex !important; padding: 0 14px 8px !important; }
+.bh-pane.bh-search-open > .bh-search-row > * { opacity: 1 !important; }
+
+[data-slot='bots-roster'] > div { gap: 2px !important; padding: 0 12px 12px !important; }
+[data-slot='bots-roster'] [data-roster-key] {
+  gap: 12px !important; padding: 8px 8px !important; border-radius: 10px !important;
+}
+[data-slot='bots-roster'] [data-roster-key]:hover { background: #1c1c1c !important; }
+[data-slot='bots-roster'] [data-roster-key].bh-active { background: var(--bh-raised-2) !important; }
+[data-slot='bots-roster'] [data-roster-key] > div:first-child svg { width: 38px !important; height: 38px !important; }
+[data-slot='bots-roster'] [data-roster-key] .truncate.font-medium { font-size: 0.875rem !important; font-weight: 600 !important; color: var(--bh-text); }
+[data-slot='bots-roster'] [data-roster-key] .text-xs { font-size: 0.8125rem !important; color: var(--bh-muted) !important; }
+[data-slot='bots-roster'] [data-roster-key] .grid.size-3\\.5,
+[data-slot='bots-roster'] [data-roster-key] > div:last-child > div:first-child > span:last-child,
+[data-slot='bots-roster'] [data-roster-key] .font-mono { display: none !important; }
+
+/* Featured bot: a small card with the avatar and name. */
+[data-slot='bots-roster'] [data-roster-key='${featured}'][data-roster-key] {
+  order: -1; flex-direction: column !important; justify-content: center !important;
+  width: 96px !important; justify-self: center; margin: 4px auto 14px;
+  gap: 6px !important; padding: 12px 6px 10px !important;
+  background: var(--bh-raised-2) !important; border-radius: 14px !important;
+}
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:first-child svg { width: 54px !important; height: 54px !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child { flex: none !important; width: 100%; text-align: center; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:first-child { justify-content: center !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] > div:last-child > div:last-child { display: none !important; }
+[data-slot='bots-roster'] [data-roster-key='${featured}'] .truncate.font-medium { font-size: 0.78rem !important; font-weight: 500 !important; }
+
+/* Footer */
+#${FOOTER_ID} { display: flex; align-items: center; gap: 10px; padding: 12px 16px 14px; background: var(--bh-bg); }
+#${FOOTER_ID} .bh-avatar {
+  width: 32px; height: 32px; border-radius: 9999px; display: grid; place-items: center;
+  background: #333; color: #f2f2f2; font-size: 0.8rem; font-weight: 600;
+}
+#${FOOTER_ID} .bh-name { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 600; color: var(--bh-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#${FOOTER_ID} button {
+  width: 34px; height: 34px; border-radius: 9999px; display: grid; place-items: center;
+  background: var(--bh-raised-2); color: var(--bh-text); border: 0; cursor: pointer;
+}
+#${FOOTER_ID} button:hover { background: #303030; }
+
+/* ---------- chat ---------- */
+/* Floating bot name at the top of the conversation. */
+#${PILL_ID} {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 45;
+  display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+  background: #1f1f1f; border: 1px solid #2e2e2e; border-radius: 9999px;
+  font-size: 0.875rem; font-weight: 600; color: var(--bh-text); cursor: pointer;
+}
+#${PILL_ID}:hover { background: #242424; }
+
+/* Bot info panel (the Routines pane, opened from the name pill). */
+.bh-info, .bh-info [data-tree-group] { background: var(--bh-bg) !important; }
+.bh-info { border-left: 1px solid #1f1f1f; }
+.bh-info [data-zone-tabstrip] [role='tablist'] { visibility: hidden; }
+.bh-info [data-panel-header], .bh-info [data-zone-tabstrip], .bh-info [data-zone-tabstrip] * { background: transparent !important; }
+
+/* No sidebar hide button on desktop widths; narrow windows keep it. */
+@media (min-width: 900px) {
+  [aria-label='Hide sidebar'], [aria-label='Show sidebar'] { display: none !important; }
+}
+#${PILL_ID} svg { width: 22px; height: 22px; }
+#${PILL_ID}:empty { display: none; }
+
+.bh-main [data-slot='aui_thread-content'] { max-width: 60rem !important; padding-top: 56px; }
+
+/* Working-out stays out of the chat. */
+.bh-main [data-slot='tool-block'],
+.bh-main [data-slot='aui_thinking-disclosure'],
+.bh-main [data-slot='aui_changed-files'],
+.bh-main [data-slot='aui_msg-actions'],
+.bh-main [data-slot='thread-timeline'],
+.bh-main [data-slot='aui_user-bubble-actions'] [data-slot='popover-anchor'] > div.absolute { display: none !important; }
+
+/* Your messages scroll away like the rest; the top edge fades instead. */
+.bh-main [data-slot='aui_user-message-root'] {
+  position: relative !important; top: auto !important; z-index: auto !important;
+  margin-inline: 0 !important; width: 100% !important; background: none !important;
+}
+.bh-main [data-slot='aui_user-message-root']::before,
+.bh-main [data-slot='aui_user-message-root']::after { display: none !important; }
+.bh-main [data-slot='aui_user-message-root'] .sticky-human-clamp { -webkit-line-clamp: unset !important; max-height: none !important; }
+.bh-main [data-slot='aui_thread-viewport'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 72px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 72px);
+}
+
+/* Typing: three dots and what the bot is doing, instead of a timer. */
+.bh-main [data-slot='aui_response-loading'] > :not(.bh-typing),
+.bh-main [data-slot='aui_turn-activity'] > :not(.bh-typing) { display: none !important; }
+.bh-typing { display: inline-flex; align-items: center; gap: 10px; color: var(--bh-muted); font-size: 0.875rem; }
+.bh-dots { display: inline-flex; gap: 4px; }
+.bh-dots i { width: 7px; height: 7px; border-radius: 9999px; background: #9a9a9a; animation: bh-dot 1.2s infinite ease-in-out; }
+.bh-dots i:nth-child(2) { animation-delay: 0.15s; }
+.bh-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bh-dot { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.bh-status:empty { display: none; }
+
+/* Bot replies: grey bubbles, left. */
+.bh-main [data-slot='aui_assistant-message-content'] {
+  width: fit-content; max-width: min(36rem, 85%);
+  background: var(--bh-raised); border: 1px solid var(--bh-line);
+  border-radius: 16px; padding: 10px 14px; font-size: 0.9375rem;
+}
+.bh-main [data-slot='aui_assistant-message-content'] > div { padding: 0 !important; }
+.bh-main [data-slot='aui_assistant-message-content'].bh-empty { display: none !important; }
+
+/* Your messages: bubbles in the bot's colour, right. */
+.bh-main [data-slot='aui_user-message-root'] { align-items: flex-end !important; }
+.bh-main [data-slot='aui_user-message-root'] .human-message-with-todos-wrapper { align-items: flex-end; }
+.bh-main [data-slot='aui_user-message-root'] [data-slot='popover-anchor'] {
+  width: fit-content !important; max-width: min(36rem, 85%) !important; margin-left: auto;
+}
+.bh-main [data-slot='aui_user-message-root'] button.composer-human-message {
+  background: var(--bh-bot) !important; color: #fff !important;
+  border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+  border-radius: 16px !important; padding: 9px 14px !important; width: fit-content !important; text-align: left;
+}
+.bh-main [data-slot='aui_user-message-root'] button.composer-human-message * { color: #fff !important; }
+
+/* Images you attach sit on your side too. */
+.bh-main [data-slot='aui_directive-text'] { margin-left: auto; }
+.bh-main [data-slot='aui_directive-text'] [data-slot='aui_embedded-images'] { justify-content: flex-end; }
+
+/* Composer: one solid pill. */
+.bh-main [data-slot='composer-dock'] { max-width: min(60rem, calc(100% - 2rem)) !important; }
+.bh-main [data-slot='composer-dock'],
+.bh-main [data-slot='composer-dock'] *,
+.bh-main [data-slot='composer-dock'] *::before,
+.bh-main [data-slot='composer-dock'] *::after { box-shadow: none !important; backdrop-filter: none !important; }
+.bh-main form[data-slot='composer-root'] { --composer-fill: #1a1a1a; border-radius: 9999px !important; }
+.bh-main form[data-slot='composer-root'] > div:first-child { display: none !important; }
+.bh-main form[data-slot='composer-root'] > div,
+.bh-main form[data-slot='composer-root'] [data-slot='composer-surface'],
+.bh-main form[data-slot='composer-root'] [data-slot='composer-surface'] > div,
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { border-radius: 9999px !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-surface'] > div:first-child { background: #1a1a1a !important; opacity: 1 !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-surface'][data-slot] { border-color: var(--bh-line) !important; background: #1a1a1a !important; }
+.bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] { padding: 4px 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
+.bh-main form[data-slot='composer-root'] button[aria-label^='Model'],
+.bh-main form[data-slot='composer-root'] button[aria-label^='Effort'],
+.bh-main form[data-slot='composer-root'] button[aria-label='Voice chat engine'] { display: none !important; }
+.bh-main form[data-slot='composer-root'] button[aria-label='Start voice conversation'] {
+  background: var(--bh-bot) !important; color: #fff !important; border-radius: 9999px !important;
+}
+.bh-main [data-slot='composer-rich-input']:is(:empty, [data-empty])::before { content: var(--bh-placeholder, attr(data-placeholder)) !important; }
+`
+
+function initials(name) {
+  return (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
+}
+
+function button(label, icon, onClick) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.title = label
+  b.setAttribute('aria-label', label)
+  b.innerHTML = `<i class="codicon codicon-${icon}"></i>`
+  b.onclick = onClick
+  return b
+}
+
+function buildFooter(name) {
+  const foot = document.createElement('div')
+  foot.id = FOOTER_ID
+  const av = document.createElement('div')
+  av.className = 'bh-avatar'
+  av.textContent = initials(name)
+  const nm = document.createElement('div')
+  nm.className = 'bh-name'
+  nm.textContent = name
+  foot.append(av, nm, button('Settings', 'settings-gear', () => document.querySelector("[aria-label='Open settings']")?.click()))
+  return foot
+}
+
+const text = el => (el?.textContent || '').trim()
+
+const VISIBLE = "p, li, pre, table, img, video, audio, h1, h2, h3, h4, blockquote, [data-slot='aui_response-loading'], [data-slot='aui_turn-activity'], [data-slot='aui_embedded-images']"
+const HIDDEN = "[data-slot='tool-block'], [data-slot='aui_thinking-disclosure']"
+
+/** The step a working bot is on, from its newest tool row ("Running df -h"). */
+function currentStep(content) {
+  const tools = content.querySelectorAll("[data-slot='tool-block'] [data-slot='tool-block']")
+  const last = tools[tools.length - 1]
+  let step = last ? (last.innerText || last.textContent || '').split('\n')[0].trim() : ''
+  if (/^(ran|read|wrote|edited|searched|fetched)\b/i.test(step)) step = ''
+  if (!step && content.querySelector("[data-slot='aui_thinking-disclosure']")) step = 'Thinking'
+  step = step.replace(/\s+\+\s*\d+\s+\w+$/, '')
+  return step.length > 48 ? step.slice(0, 47) + '…' : step
+}
+
+export default {
+  id: 'hermes-bot-ui',
+  name: 'Bot UI',
+  description: 'Messenger-style Bot Mode: bots-only sidebar, chat bubbles in each bot\'s colour, no tool clutter.',
+  register(ctx) {
+    const prefs = atom({ ...DEFAULTS, ...ctx.storage.get('prefs', {}) })
+    const root = document.documentElement
+
+    const style = document.createElement('style')
+    style.id = STYLE_ID
+    document.getElementById(STYLE_ID)?.remove()
+    document.head.appendChild(style)
+    let styledFor = null
+    const writeStyle = () => {
+      const { featured } = prefs.get()
+      if (styledFor !== featured) {
+        style.textContent = css(featured)
+        styledFor = featured
+      }
+    }
+
+    let lastBot = ''
+    let infoBox = null
+    let lastFooterName = ''
+
+    const ROUTINES_PANE = 'hermes-bots:routines'
+    const toggleInfo = () => {
+      if (infoBox && infoBox.classList.contains('bh-info')) {
+        const btn = infoBox.querySelector("button[aria-label='Minimize']") || infoBox.querySelector("button[aria-label='Close']")
+        btn?.click()
+      } else {
+        host.undismissPane?.(ROUTINES_PANE)
+        host.revealPane?.(ROUTINES_PANE)
+      }
+    }
+
+    const sync = () => {
+      writeStyle()
+      const { name } = prefs.get()
+
+      // Zones: tag them once so the CSS needs no :has() scans.
+      const roster = document.querySelector("[data-slot='bots-roster']")
+      const side = roster?.closest('[data-tree-group]')
+      if (side && !side.classList.contains('bh-side')) side.classList.add('bh-side')
+      const thread = document.querySelector("[data-slot='thread']")
+      const main = thread?.closest('[data-tree-group]')
+      if (main && !main.classList.contains('bh-main')) main.classList.add('bh-main')
+      const rail = document.querySelector("[data-slot='pane-tab'][aria-label='Scheduled jobs']")
+      const railBox = rail?.closest('[data-tree-group]')?.parentElement
+      if (railBox && railBox !== main?.parentElement) {
+        // Collapsed it is a thin vertical "Scheduled jobs" strip: hide that.
+        // Opened from the name pill it is the bot's info panel.
+        const collapsed = /1\.75rem/.test(railBox.getAttribute('style') || '')
+        if (collapsed !== railBox.classList.contains('bh-hidden')) railBox.classList.toggle('bh-hidden', collapsed)
+        if (collapsed === railBox.classList.contains('bh-info')) railBox.classList.toggle('bh-info', !collapsed)
+        infoBox = railBox
+      } else infoBox = null
+
+      const pane = roster?.parentElement
+      if (pane) {
+        if (!pane.classList.contains('bh-pane')) pane.classList.add('bh-pane')
+        const searchRow = [...pane.children].find(c => c !== roster && c.querySelector?.('input'))
+        if (searchRow && !searchRow.classList.contains('bh-search-row')) searchRow.classList.add('bh-search-row')
+        let search = document.getElementById(SEARCH_ID)
+        if (searchRow && !search) {
+          search = button('Search bots', 'search', () => {
+            pane.classList.toggle('bh-search-open')
+            if (pane.classList.contains('bh-search-open')) ctx.setTimeout(() => searchRow.querySelector('input')?.focus(), 30)
+          })
+          search.id = SEARCH_ID
+          pane.appendChild(search)
+        } else if (!searchRow && search) search.remove()
+
+        let foot = document.getElementById(FOOTER_ID)
+        if (foot && (foot.parentElement !== pane || lastFooterName !== name)) { foot.remove(); foot = null }
+        if (!foot) { pane.appendChild(buildFooter(name)); lastFooterName = name }
+        else if (pane.lastElementChild !== foot && pane.lastElementChild?.id !== SEARCH_ID) pane.appendChild(foot)
+      }
+
+      // Open bot: highlight, colour, placeholder and the floating name pill.
+      const rows = roster ? roster.querySelectorAll('[data-roster-key]') : []
+      let active = null
+      for (const row of rows) {
+        const on = /row-active-background/.test(row.className)
+        if (on) active = row
+        if (on !== row.classList.contains('bh-active')) row.classList.toggle('bh-active', on)
+      }
+      const botName = text(active?.querySelector('.truncate.font-medium'))
+      const key = botName + '|' + (main ? 1 : 0)
+      const pillNow = document.getElementById(PILL_ID)
+      if (key !== lastBot || (main && (!pillNow || pillNow.parentElement !== main))) {
+        lastBot = key
+        const fill = active?.querySelector('path[data-hb-body]')?.getAttribute('fill')
+        if (fill) root.style.setProperty('--bh-bot', fill)
+        if (botName) root.style.setProperty('--bh-placeholder', JSON.stringify(`Message ${botName}`))
+        let pill = document.getElementById(PILL_ID)
+        if (main) {
+          if (!pill || pill.parentElement !== main) {
+            pill?.remove()
+            pill = document.createElement('div')
+            pill.id = PILL_ID
+            pill.setAttribute('role', 'button')
+            pill.title = 'Bot info'
+            pill.onclick = toggleInfo
+            main.appendChild(pill)
+          }
+          pill.replaceChildren()
+          if (botName && active) {
+            const svg = active.querySelector('svg')?.cloneNode(true)
+            if (svg) pill.appendChild(svg)
+            const label = document.createElement('span')
+            label.textContent = botName
+            pill.appendChild(label)
+          }
+        }
+      }
+
+      if (main) {
+        for (const c of main.querySelectorAll("[data-slot='aui_assistant-message-content']")) {
+          // Bot turns that were only tool calls leave an empty bubble: hide it.
+          const shown = [...c.querySelectorAll(VISIBLE)].some(el => !el.closest(HIDDEN))
+          if (shown === c.classList.contains('bh-empty')) c.classList.toggle('bh-empty', !shown)
+
+          // While the bot works: dots plus its current step.
+          const busy = c.querySelector("[data-slot='aui_response-loading'], [data-slot='aui_turn-activity']")
+          if (busy) {
+            let typing = busy.querySelector(':scope > .bh-typing')
+            if (!typing) {
+              typing = document.createElement('span')
+              typing.className = 'bh-typing'
+              typing.innerHTML = '<span class="bh-dots"><i></i><i></i><i></i></span><span class="bh-status"></span>'
+              busy.appendChild(typing)
+            }
+            const status = currentStep(c)
+            const label = typing.querySelector('.bh-status')
+            if (label.textContent !== status) label.textContent = status
+          }
+        }
+      }
+    }
+
+    // One pass per frame at most, however busy the stream gets.
+    let queued = false
+    const schedule = () => {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(() => { queued = false; sync() })
+    }
+
+    // Keep the Bots pane in front of Sessions (their tab strip is hidden).
+    // Only when Sessions is actually on screen: a hidden sidebar hides both,
+    // and that must stay hidden.
+    const paneVis = id => (typeof host.paneVisibility === 'function' ? host.paneVisibility(id) : null)
+    const botsVis = paneVis(BOTS_PANE)
+    const sessionsVis = paneVis('sessions')
+    const front = () => {
+      if (botsVis && sessionsVis && !botsVis.get() && sessionsVis.get()) host.revealPane?.(BOTS_PANE)
+    }
+    if (sessionsVis) ctx.onDispose(sessionsVis.subscribe(on => { if (on) ctx.setTimeout(front, 50) }))
+    ctx.setTimeout(front, 300)
+
+    sync()
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+    ctx.onDispose(() => {
+      observer.disconnect()
+      style.remove()
+      for (const id of [FOOTER_ID, PILL_ID, SEARCH_ID]) document.getElementById(id)?.remove()
+      for (const c of ['bh-pane', 'bh-side', 'bh-main', 'bh-hidden', 'bh-active', 'bh-empty', 'bh-search-row']) {
+        document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
+      }
+      root.style.removeProperty('--bh-bot')
+      root.style.removeProperty('--bh-placeholder')
+    })
+
+    const save = patch => {
+      prefs.set({ ...prefs.get(), ...patch })
+      ctx.storage.set('prefs', prefs.get())
+      schedule()
+    }
+
+    ctx.registerSettingsPage?.({
+      id: 'settings',
+      title: 'Bot UI',
+      icon: 'hubot',
+      render: function Settings() {
+        const { name, featured } = useValue(prefs)
+        return jsxs('div', {
+          className: 'flex flex-col gap-4',
+          children: [
+            jsxs('label', { className: 'flex flex-col gap-1 text-sm', children: [
+              'Your name (sidebar footer)',
+              jsx(Input, { value: name, onChange: e => save({ name: e.target.value }) })
+            ] }),
+            jsxs('label', { className: 'flex flex-col gap-1 text-sm', children: [
+              'Featured bot roster key (e.g. local::default)',
+              jsx(Input, { value: featured, onChange: e => save({ featured: e.target.value }) })
+            ] })
+          ]
+        })
+      }
+    })
+  }
+}

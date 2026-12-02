@@ -1,0 +1,47 @@
+# Hermes Bot UI
+
+A desktop plugin that turns Hermes Bot Mode into a messenger: one long-running chat per bot, with nothing else in the way.
+
+- **Sidebar:** only your bots. The main bot sits on top as a card, and the rest are listed below with their latest message.
+- **Chat:** your messages show in the bot's colour on the right, and its replies show in grey bubbles on the left.
+- **No working-out:** tool calls, reasoning and changed-file cards are hidden. While the bot works, you see a typing indicator with its current step.
+- **Bot panel:** click the bot's name at the top of the chat to open its screen and scheduled jobs.
+- **Rounded look:** menus, dialogs, inputs and settings get soft corners.
+
+It restyles the built-in Bots pane, so opening, searching and creating bots work as usual. It runs in both Hermes Desktop and the Webapp.
+
+## Install
+
+In Hermes, open **Capabilities ▸ Plugins ▸ Install from Git** and paste:
+
+```
+https://github.com/RyderAsKing/hermes-bot-ui
+```
+
+Or copy `desktop/plugin.js` to `~/.hermes/desktop-plugins/hermes-bot-ui/plugin.js`.
+
+Desktop loads plugins from its own computer and the Webapp loads them from the server, so install it wherever you open Hermes.
+
+The plugin restyles Hermes's own markup rather than using SDK slots. That keeps it out of the plugin catalog, and a Hermes update can occasionally break part of the look.
+
+## Settings
+
+**Settings ▸ Plugins ▸ Bot UI** sets the name in the sidebar footer and which bot is featured. Bots are identified by their roster key, for example `local::default`.
+
+To turn it off, use the switch in **Capabilities ▸ Plugins**.
+
+## Bots that talk like chat
+
+The plugin only changes how Hermes looks. If you also want shorter, chat-style replies, add a few lines to each bot's `SOUL.md`:
+
+```markdown
+## How you talk
+This is a chat app, so text like a person in a DM, not like a report.
+- Usually one to three short sentences.
+- No headings, tables or summaries of what changed.
+- Don't narrate your tools or steps. Say the outcome.
+```
+
+## License
+
+MIT

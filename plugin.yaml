@@ -1,0 +1,4 @@
+name: hermes-bot-ui
+version: 1.0.0
+description: A messenger-style look for Hermes Bot Mode. One long-running chat per bot, rounded UI and a typing indicator instead of tool calls.
+author: RyderAsKing
