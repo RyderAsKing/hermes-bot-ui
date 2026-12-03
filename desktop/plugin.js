@@ -889,6 +889,14 @@ html.bh-m .bh-main [data-slot='composer-rich-input'] { font-size: 16px !importan
 html.bh-m .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div.grid { grid-template-columns: auto minmax(0, 1fr) auto !important; }
 html.bh-m .bh-main form[data-slot='composer-root']:not(.bh-multi) [data-slot='composer-fade'] > div.grid { grid-template-areas: "menu input controls" !important; }
 
+/* The bot's screen: a page over the chat, the width of the phone. */
+html.bh-m .bh-main, html.bh-m .bh-m-fit { min-width: 0 !important; }
+html.bh-m .bh-m-subpane { padding-top: 56px; }
+html.bh-m .bh-m-subpane div:has(> [data-remote-screen]) { margin: 0 12px 12px; }
+html.bh-m .bh-m-subpane div:has(> div > [data-remote-screen]) > div.border-b { min-height: 48px; padding: 0 12px 0 16px !important; }
+html.bh-m .bh-m-subpane div:has(> div > [data-remote-screen]) > div.border-b > span.text-muted-foreground { display: none !important; }
+html.bh-m .bh-m-subpane :is(p, div.text-sm) { text-wrap: balance; }
+
 /* The bot panel: a page of its own, back on the left. */
 html.bh-m .bh-info {
   position: fixed !important; inset: 0; z-index: 60; flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
@@ -1262,9 +1270,34 @@ export default {
         try { (box.querySelector("button[aria-label='Minimize']") || box.querySelector("button[aria-label='Close']"))?.click() } finally { letClose = false }
       }, 300)
     }
+    // A bot's screen opens as a second tab in the chat's zone. A phone has no
+    // tab strip on show, so the screen is a page over the chat and back goes
+    // to the conversation, through Hermes's own (hidden) tab picker.
+    const subOpen = () => root.classList.contains('bh-m-sub')
+    let tabBusy = false, subMarked = false
+    const showChat = async () => {
+      const picker = document.querySelector(".bh-main [data-slot='compact-tab-picker']")
+      if (!picker || tabBusy) return
+      tabBusy = true
+      root.classList.add('bh-proxy')
+      try {
+        picker.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }))
+        let menu = null
+        for (let i = 0; i < 20 && !menu; i++) { await wait(25); menu = document.querySelector("[data-slot='dropdown-menu-content'][data-state='open']") }
+        // The conversation is always the zone's first tab.
+        menu?.querySelector("[role='menuitemradio']")?.click()
+        await wait(30)
+        if (document.querySelector("[data-slot='dropdown-menu-content'][data-state='open']")) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      } finally {
+        await wait(200)
+        root.classList.remove('bh-proxy'); tabBusy = false
+      }
+    }
     const goBack = () => {
       if (infoBox?.classList.contains('bh-info')) {
         if (screenNow() === 'info') history.back(); else closeInfo()
+      } else if (subOpen()) {
+        if (screenNow() === 'sub') history.back(); else showChat()
       } else if (!listMode) {
         if (screenNow() === 'chat') history.back(); else setList(true)
       }
@@ -1272,7 +1305,9 @@ export default {
     // Hermes changing route fires popstate too; those entries carry no marker.
     const onPop = () => {
       if (!phone()) return
-      if (screenNow() !== 'info' && infoBox?.classList.contains('bh-info')) closeInfo()
+      const at = screenNow()
+      if (at !== 'info' && infoBox?.classList.contains('bh-info')) closeInfo()
+      if (at !== 'sub' && subMarked) { subMarked = false; if (subOpen()) showChat() }
       if (history.state?.bhList) setList(true)
     }
     // A bot tapped in the list: its chat slides in once Hermes has routed to it.
@@ -1281,6 +1316,7 @@ export default {
       const row = e.target?.closest?.("[data-slot='bots-roster'] [data-roster-key]")
       if (!row) return
       setList(false)
+      if (subOpen()) showChat()
       const before = location.href
       let frames = 0
       const mark = () => {
@@ -1290,8 +1326,10 @@ export default {
       requestAnimationFrame(mark)
     }
     // The panel's own close button becomes back, with the page sliding away.
+    // Opening the bot's screen from it closes it too, so the screen is in view.
     const onInfoClose = e => {
       if (letClose || !phone()) return
+      if (e.target?.closest?.('.bh-info .bh-screen button')) { ctx.setTimeout(goBack, 60); return }
       if (!e.target?.closest?.(".bh-info button[aria-label='Minimize']")) return
       e.preventDefault(); e.stopPropagation()
       goBack()
@@ -1307,8 +1345,8 @@ export default {
       window.removeEventListener('popstate', onPop)
       narrow.removeEventListener('change', onNarrow)
       document.getElementById('bot-ui-back')?.remove()
-      for (const c of ['bh-stage', 'bh-m-tabs', 'bh-m-leaving']) document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
-      root.classList.remove('bh-m', 'bh-m-list')
+      for (const c of ['bh-stage', 'bh-m-tabs', 'bh-m-leaving', 'bh-m-fit', 'bh-m-subpane']) document.querySelectorAll('.' + c).forEach(el => el.classList.remove(c))
+      root.classList.remove('bh-m', 'bh-m-list', 'bh-m-sub')
     })
     const phoneSync = main => {
       const overlay = document.querySelector(`[data-narrow-overlay='${BOTS_PANE}']`)
@@ -1330,8 +1368,18 @@ export default {
         back.id = 'bot-ui-back'
         main.appendChild(back)
       }
+      // Hermes gives a zone holding a screen a minimum width wider than a phone.
+      tag(main.parentElement, 'bh-m-fit')
+      const chatPane = main.querySelector('[data-chat-surface]')?.parentElement
+      const sub = !!chatPane?.hasAttribute('data-pane-hidden')
+      const subPane = sub ? [...chatPane.parentElement.children].find(c => c !== chatPane && !c.hasAttribute('data-pane-hidden')) : null
+      for (const el of document.querySelectorAll('.bh-m-subpane')) if (el !== subPane) el.classList.remove('bh-m-subpane')
+      tag(subPane, 'bh-m-subpane')
+      if (!!subPane !== subOpen()) root.classList.toggle('bh-m-sub', !!subPane)
       const infoOpen = !!infoBox?.classList.contains('bh-info')
       if (infoOpen && !infoWas && screenNow() !== 'info') pushScreen('info')
+      if (subPane && !infoOpen && !tabBusy && screenNow() === 'chat') { pushScreen('sub'); subMarked = true }
+      if (!subPane) subMarked = false
       infoWas = infoOpen
     }
 
