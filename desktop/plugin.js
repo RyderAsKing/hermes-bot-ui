@@ -845,12 +845,9 @@ html.bh-m .bh-main {
 }
 html.bh-m.bh-m-list .bh-main { transform: translateX(100%); visibility: hidden; transition: transform 380ms var(--bh-push), visibility 0s 380ms; }
 
-/* The list: a large title, roomier rows, and press states instead of hover. */
-html.bh-m .bh-pane { padding-top: 64px; }
-html.bh-m .bh-pane::before {
-  content: 'Bots'; position: absolute; top: 14px; left: 22px; font-size: 1.625rem; line-height: 36px; font-weight: 600; color: var(--bh-text);
-}
-html.bh-m .bh-pane > div:first-child, html.bh-m #${SEARCH_ID} { top: 15px; }
+/* The list: roomier rows, and press states instead of hover. */
+html.bh-m .bh-pane { padding-top: 56px; }
+html.bh-m .bh-pane > div:first-child, html.bh-m #${SEARCH_ID} { top: 10px; }
 html.bh-m .bh-pane > div:first-child button[aria-label='New bot or group chat'], html.bh-m #${SEARCH_ID} { width: 36px !important; height: 36px !important; }
 html.bh-m [data-slot='bots-roster'] > div { padding: 0 8px 12px !important; }
 html.bh-m [data-slot='bots-roster'] [data-roster-key] { gap: 14px !important; padding: 10px 12px !important; }
@@ -875,7 +872,9 @@ html.bh-m #bot-ui-back i { font-size: 22px !important; }
 html.bh-m #${PILL_ID} { max-width: calc(100% - 112px); }
 html.bh-m #${PILL_ID} > span { overflow: hidden; text-overflow: ellipsis; }
 html.bh-m #${PILL_ID}:hover { box-shadow: inset 0 0 0 0.5px #ffffff2e, inset 0 0 0 0.5px #00000038, inset 0 0.5px 0 #ffffff38, 0 2px 8px #0000002e; }
-html.bh-m .bh-main [data-slot='aui_thread-content'] { padding-top: 60px; }
+html.bh-m .bh-main [data-slot='aui_thread-content'] { padding-top: 60px; padding-inline: 16px !important; }
+/* Your bubbles sit as close to the right edge as the bot's do to the left. */
+html.bh-m .bh-main [data-slot='aui_user-message-root'] { padding-inline: 0 !important; margin-inline: 0 !important; width: 100% !important; }
 html.bh-m .bh-main [data-slot='aui_thread-viewport'].bh-scrolled {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 76px);
   mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 76px);
@@ -884,7 +883,7 @@ html.bh-m .bh-main [data-slot='aui_thread-viewport'].bh-scrolled {
 html.bh-m .bh-main [data-slot='aui_message-group']:has(~ [data-slot='aui_message-group']) [data-slot='aui_user-touch-edit'] { display: none !important; }
 html.bh-m .bh-main [data-slot='aui_assistant-message-content'] { max-width: 86%; }
 html.bh-m .bh-main [data-slot='aui_user-message-root'] [data-slot='popover-anchor'] { max-width: 86% !important; }
-html.bh-m .bh-main [data-slot='composer-dock'] { max-width: calc(100% - 20px) !important; }
+html.bh-m .bh-main [data-slot='composer-dock'] { max-width: calc(100% - 24px) !important; }
 html.bh-m .bh-main [data-slot='composer-rich-input'] { font-size: 16px !important; }
 /* One line while short, as on a wider screen (Hermes stacks it on phones). */
 html.bh-m .bh-main form[data-slot='composer-root'] [data-slot='composer-fade'] > div.grid { grid-template-columns: auto minmax(0, 1fr) auto !important; }
